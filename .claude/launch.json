@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "nexora",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [".claude/serve.js", "5178"],
+      "port": 5178
+    }
+  ]
+}

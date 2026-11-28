@@ -1,0 +1,726 @@
+<!doctype html>
+<!--
+  NEXORA Annual Partner Summit 2026
+  Digital invitation. Concept project by INVITÉ Studio.
+
+  Structure
+    index.html        markup (visible copy is injected from js/i18n.js)
+    css/styles.css    design system, layout, motion
+    js/i18n.js        Georgian and English dictionary (edit copy here)
+    js/main.js        intro, language, navigation, image slots, reveals, countdown, calendar
+    js/rsvp.js        four-step RSVP (front-end demo until RSVP_ENDPOINT is set)
+    images/           visual assets, see images/README.md
+
+  Art direction
+    Type: Noto Serif Display and Noto Serif Georgian for display, IBM Plex Sans and
+    Noto Sans Georgian for text, so both languages share one editorial voice.
+    Mark: the NEXORA monogram is a diagonal and an orange square. Buttons borrow both:
+    a cut corner for the diagonal, the square as the signal on primary actions.
+    Rhythm: dark photo, ivory statement, dark venue, stone schedule, dark countdown,
+    split RSVP, deep navy footer.
+-->
+<html lang="ka" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NEXORA · პარტნიორთა ყოველწლიური სამიტი 2026</title>
+  <meta name="description" content="პარტნიორთა ყოველწლიური სამიტი 2026. 12 დეკემბერი, Rooms Hotel Tbilisi.">
+  <meta name="theme-color" content="#0A1019">
+  <meta name="robots" content="noindex">
+
+  <meta property="og:title" content="NEXORA Annual Partner Summit 2026">
+  <meta property="og:description" content="December 12, 2026. Rooms Hotel Tbilisi.">
+  <meta property="og:type" content="website">
+  <!-- Once hosted, point this at an absolute URL, for example https://example.com/images/nexora-hero.webp -->
+  <!-- <meta property="og:image" content="images/nexora-hero.webp"> -->
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111B2A'/%3E%3Cpath d='M8 25V7l16 18V7' fill='none' stroke='%23F5F1EA' stroke-width='2.4'/%3E%3Crect x='21.5' y='4.5' width='5' height='5' fill='%23F28A36'/%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="images/nexora-hero.webp" fetchpriority="high">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=Noto+Sans+Georgian:wght@300..600&family=Noto+Serif+Display:wght@300;400&family=Noto+Serif+Georgian:wght@300..500&display=swap">
+
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    /* Runs before first paint: enables JS styles and decides whether the intro plays.
+       The intro plays once per browser session and never with reduced motion. */
+    (function (d) {
+      var c = d.documentElement.classList;
+      c.replace('no-js', 'js');
+      try {
+        if (!sessionStorage.getItem('nexora-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) c.add('intro-on');
+      } catch (e) { /* storage blocked: skip the intro */ }
+    })(document);
+  </script>
+</head>
+
+<body>
+  <!-- Intro: logo reveal and loading progress, shown once per session -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <div class="intro__inner">
+      <div class="intro__logo">
+        <svg class="intro__mark" viewBox="0 0 32 32">
+          <path class="intro__stroke" pathLength="1" d="M7 26V6l18 20V6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect class="intro__dot" x="22.5" y="3.5" width="5" height="5"/>
+        </svg>
+        <span class="intro__word">NEXORA</span>
+      </div>
+      <div class="intro__foot">
+        <div class="intro__row">
+          <p class="intro__caption" data-i18n="loader.caption">პარტნიორთა ყოველწლიური სამიტი 2026</p>
+          <p class="intro__count"><span id="intro-percent">0</span><span class="intro__unit">%</span></p>
+        </div>
+        <div class="intro__meter"><span class="intro__fill" id="intro-fill"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <a class="skip-link" href="#main" data-i18n="a11y.skip"></a>
+
+  <!-- Navigation -->
+  <header class="nav" id="nav">
+    <div class="nav__inner container">
+      <a class="brand" href="#top" data-i18n-attr="aria-label:a11y.home">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 26V6l18 20V6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <rect x="22.5" y="3.5" width="5" height="5" class="brand__dot"/>
+        </svg>
+        <span class="brand__word">NEXORA</span>
+      </a>
+
+      <nav class="nav__links" data-i18n-attr="aria-label:a11y.primaryNav">
+        <a href="#about" data-nav="about" data-i18n="nav.about"></a>
+        <a href="#location" data-nav="location" data-i18n="nav.location"></a>
+        <a href="#program" data-nav="program" data-i18n="nav.program"></a>
+        <a href="#rsvp" data-nav="rsvp" data-i18n="nav.rsvp"></a>
+        <span class="nav__indicator" aria-hidden="true"></span>
+      </nav>
+
+      <div class="nav__tools">
+        <div class="lang" role="group" data-i18n-attr="aria-label:a11y.langSwitch">
+          <button type="button" class="lang__btn" data-lang="ka" lang="ka" aria-label="ქართული">GE</button>
+          <span class="lang__sep" aria-hidden="true"></span>
+          <button type="button" class="lang__btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        </div>
+        <a class="btn btn--ghost btn--small nav__cta" href="#rsvp">
+          <span class="btn__label" data-i18n="nav.cta"></span>
+        </a>
+        <button type="button" class="burger" id="burger" aria-expanded="false" aria-controls="menu" data-i18n-attr="aria-label:a11y.menuOpen">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile menu -->
+  <div class="menu" id="menu" hidden>
+    <div class="menu__inner container">
+      <nav class="menu__links" data-i18n-attr="aria-label:a11y.primaryNav">
+        <a href="#about"><span class="menu__num">01</span><span data-i18n="nav.about"></span></a>
+        <a href="#location"><span class="menu__num">02</span><span data-i18n="nav.location"></span></a>
+        <a href="#program"><span class="menu__num">03</span><span data-i18n="nav.program"></span></a>
+        <a href="#rsvp"><span class="menu__num">04</span><span data-i18n="nav.rsvp"></span></a>
+      </nav>
+      <div class="menu__foot">
+        <p class="menu__meta">
+          <span><span data-i18n="hero.metaDateValue"></span>, 17:00</span>
+          <a class="place" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer"><span class="place__text">Rooms Hotel Tbilisi</span><svg class="place__icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="sr-only" data-i18n="a11y.newTab"></span></a>
+        </p>
+        <a class="btn btn--primary btn--block" href="#rsvp">
+          <span class="btn__signal" aria-hidden="true"></span>
+          <span class="btn__label" data-i18n="hero.cta"></span>
+          <svg class="btn__arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <main id="main">
+
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="hero__media media-slot" aria-hidden="true">
+        <div class="art art--hero"><div class="art__facade"></div></div>
+        <!-- IMAGE SLOT: HERO
+             File: images/nexora-hero.webp, the venue terrace at dusk.
+             --focus (tablet and desktop) and --focus-m (phones) set object-position. -->
+        <img class="media__img" src="images/nexora-hero.webp" alt="" style="--focus: 62% 40%; --focus-m: 58% 50%" decoding="async" fetchpriority="high">
+      </div>
+      <div class="hero__veil" aria-hidden="true"></div>
+
+      <div class="hero__content container">
+        <div class="hero__copy">
+          <div class="datum datum--light hero__datum" data-hero="1"><span class="datum__label" data-i18n="hero.eyebrow"></span><span class="datum__line" aria-hidden="true"></span><span class="datum__meta">12.12.2026</span></div>
+          <h1 class="hero__title" data-i18n-html="hero.title"></h1>
+          <p class="hero__tagline" data-hero="3" data-i18n="hero.tagline"></p>
+          <p class="hero__lead" data-hero="3" data-i18n="hero.lead"></p>
+        </div>
+
+        <!-- Event plaque: when, where, and how to reply -->
+        <aside class="plaque" data-hero="4" data-i18n-attr="aria-label:hero.plaqueLabel">
+          <dl class="plaque__list">
+            <div class="plaque__row">
+              <dt data-i18n="hero.metaDate"></dt>
+              <dd><span data-i18n="hero.metaDateValue"></span><small data-i18n="hero.metaDateSub"></small></dd>
+            </div>
+            <div class="plaque__row">
+              <dt data-i18n="hero.metaTime"></dt>
+              <dd><span>17:00–21:00</span><small data-i18n="hero.metaTimeSub"></small></dd>
+            </div>
+            <div class="plaque__row">
+              <dt data-i18n="hero.metaVenue"></dt>
+              <dd>
+                <a class="place place--stack" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer">
+                  <span class="place__line"><span class="place__text">Rooms Hotel Tbilisi</span><svg class="place__icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span>
+                  <small data-i18n="hero.metaVenueSub"></small>
+                  <span class="sr-only" data-i18n="a11y.newTab"></span>
+                </a>
+              </dd>
+            </div>
+          </dl>
+          <a class="btn btn--primary btn--block" href="#rsvp">
+            <span class="btn__signal" aria-hidden="true"></span>
+            <span class="btn__label" data-i18n="hero.cta"></span>
+            <svg class="btn__arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          </a>
+          <p class="plaque__note" data-i18n="hero.replyBy"></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 01 About: ivory statement -->
+    <section class="section section--light about" id="about" aria-labelledby="about-title">
+      <div class="container about__grid">
+        <header class="about__head" data-reveal>
+          <div class="datum"><span class="datum__num">01</span><span class="datum__label" data-i18n="intro.label"></span><span class="datum__line" aria-hidden="true"></span><span class="datum__meta" data-i18n="datum.about"></span></div>
+          <h2 class="display about__title" id="about-title" data-i18n="intro.title"></h2>
+        </header>
+
+        <div class="about__body" data-reveal>
+          <p class="about__lede" data-i18n="intro.p1"></p>
+          <p data-i18n="intro.p2"></p>
+          <p data-i18n="intro.p3"></p>
+          <p class="signature">
+            <span data-i18n="intro.signOff"></span>
+            <strong data-i18n="intro.signName"></strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Stepped statement: the three words climb like terraces -->
+      <div class="container">
+        <ol class="terraces" data-reveal>
+          <li class="terrace">
+            <h3 class="terrace__word" data-i18n="intro.cap1"></h3>
+            <p class="terrace__text" data-i18n="intro.pillar1"></p>
+          </li>
+          <li class="terrace">
+            <h3 class="terrace__word" data-i18n="intro.cap2"></h3>
+            <p class="terrace__text" data-i18n="intro.pillar2"></p>
+          </li>
+          <li class="terrace">
+            <h3 class="terrace__word" data-i18n="intro.cap3"></h3>
+            <p class="terrace__text" data-i18n="intro.pillar3"></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 02 Venue: image-led -->
+    <section class="venue" id="location" aria-labelledby="venue-title">
+      <div class="venue__stage">
+        <div class="venue__media media-slot" data-reveal="image">
+          <div class="art art--venue" aria-hidden="true"><div class="art__windows"></div></div>
+          <!-- IMAGE SLOT: EVENT VENUE
+               File: images/nexora-event-venue.webp, the conference hall with stage and seating. -->
+          <img class="media__img" data-parallax src="images/nexora-event-venue.webp" loading="lazy" decoding="async" alt="სამიტის დარბაზი სცენით, NEXORA-ს ეკრანითა და სტუმრების ადგილებით" data-i18n-attr="alt:details.venueAlt" style="--focus: 58% 46%; --focus-m: 66% 50%">
+        </div>
+        <div class="venue__shade" aria-hidden="true"></div>
+        <header class="container venue__head" data-reveal>
+          <div class="datum datum--light"><span class="datum__num">02</span><span class="datum__label" data-i18n="details.label"></span><span class="datum__line" aria-hidden="true"></span><span class="datum__meta" data-i18n="datum.venue"></span></div>
+          <h2 class="display venue__title" id="venue-title" data-i18n="details.title"></h2>
+        </header>
+      </div>
+
+      <div class="container venue__body">
+        <div class="venue__when" data-reveal>
+          <p class="venue__date" data-i18n="details.dateValue"></p>
+          <p class="venue__time">17:00–21:00</p>
+        </div>
+
+        <div class="venue__details" data-reveal>
+          <dl class="facts">
+            <div class="fact">
+              <dt data-i18n="details.location"></dt>
+              <dd><a class="place" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer"><span class="place__text">Rooms Hotel Tbilisi</span><svg class="place__icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="sr-only" data-i18n="a11y.newTab"></span></a></dd>
+            </div>
+            <div class="fact">
+              <dt data-i18n="details.address"></dt>
+              <dd><a class="place" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer"><span class="place__text" data-i18n="details.addressValue"></span><svg class="place__icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="sr-only" data-i18n="a11y.newTab"></span></a></dd>
+            </div>
+            <div class="fact"><dt data-i18n="details.dress"></dt><dd>Business Elegant</dd></div>
+            <div class="fact"><dt data-i18n="details.guests"></dt><dd data-i18n="details.guestsValue"></dd></div>
+          </dl>
+          <div class="venue__actions">
+            <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer">
+              <span class="btn__label" data-i18n="details.map"></span>
+              <span class="sr-only" data-i18n="a11y.newTab"></span>
+              <svg class="btn__arrow btn__arrow--out" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14L14 6M7 6h7v7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+            </a>
+            <button type="button" class="text-link text-link--light" data-add-calendar>
+              <span class="text-link__label" data-i18n="details.calendar"></span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9l5 5 5-5M4 17h12" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Program: stone, schedule -->
+    <section class="section section--stone program" id="program" aria-labelledby="program-title">
+      <div class="container">
+        <header class="program__head" data-reveal>
+          <div class="datum"><span class="datum__num">03</span><span class="datum__label" data-i18n="program.label"></span><span class="datum__line" aria-hidden="true"></span><span class="datum__meta" data-i18n="datum.program"></span></div>
+          <div>
+            <h2 class="display program__title" id="program-title" data-i18n="program.title"></h2>
+          </div>
+          <p class="program__lead" data-i18n="program.lead"></p>
+        </header>
+
+        <ol class="schedule" id="schedule">
+          <li class="schedule__rail" aria-hidden="true"><span></span></li>
+          <li class="slot">
+            <span class="slot__dot" aria-hidden="true"></span>
+            <time class="slot__time" datetime="2026-12-12T17:00">17:00</time>
+            <h3 class="slot__title" data-i18n="program.1.title"></h3>
+            <p class="slot__text" data-i18n="program.1.text"></p>
+          </li>
+          <li class="slot">
+            <span class="slot__dot" aria-hidden="true"></span>
+            <time class="slot__time" datetime="2026-12-12T17:30">17:30</time>
+            <h3 class="slot__title" data-i18n="program.2.title"></h3>
+            <p class="slot__text" data-i18n="program.2.text"></p>
+          </li>
+          <li class="slot">
+            <span class="slot__dot" aria-hidden="true"></span>
+            <time class="slot__time" datetime="2026-12-12T18:00">18:00</time>
+            <h3 class="slot__title" data-i18n="program.3.title"></h3>
+            <p class="slot__text" data-i18n="program.3.text"></p>
+          </li>
+          <li class="slot">
+            <span class="slot__dot" aria-hidden="true"></span>
+            <time class="slot__time" datetime="2026-12-12T19:00">19:00</time>
+            <h3 class="slot__title" data-i18n="program.4.title"></h3>
+            <p class="slot__text" data-i18n="program.4.text"></p>
+          </li>
+          <li class="slot">
+            <span class="slot__dot" aria-hidden="true"></span>
+            <time class="slot__time" datetime="2026-12-12T20:00">20:00</time>
+            <h3 class="slot__title" data-i18n="program.5.title"></h3>
+            <p class="slot__text" data-i18n="program.5.text"></p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Countdown: cityscape -->
+    <section class="countdown" aria-labelledby="countdown-title">
+      <div class="countdown__bg media-slot" aria-hidden="true">
+        <div class="art art--band"></div>
+        <!-- IMAGE SLOT: COUNTDOWN BACKGROUND
+             File: images/nexora-countdown-background.webp, a twilight cityscape with open sky for text. -->
+        <img class="media__img" data-parallax src="images/nexora-countdown-background.webp" alt="" loading="lazy" decoding="async" style="--focus: 30% 45%; --focus-m: 70% 40%">
+      </div>
+      <div class="countdown__veil" aria-hidden="true"></div>
+
+      <div class="container countdown__inner">
+        <div class="countdown__content" data-reveal>
+          <h2 class="countdown__title" id="countdown-title" data-i18n="countdown.title"></h2>
+
+          <div class="timer" id="timer" role="timer">
+            <div class="timer__days">
+              <span class="timer__num timer__num--days" data-unit="days">00</span>
+              <span class="timer__label" data-i18n="countdown.days"></span>
+            </div>
+            <div class="timer__rest">
+              <div class="timer__unit"><span class="timer__num" data-unit="hours">00</span><span class="timer__label" data-i18n="countdown.hours"></span></div>
+              <div class="timer__unit"><span class="timer__num" data-unit="minutes">00</span><span class="timer__label" data-i18n="countdown.minutes"></span></div>
+              <div class="timer__unit"><span class="timer__num" data-unit="seconds">00</span><span class="timer__label" data-i18n="countdown.seconds"></span></div>
+            </div>
+          </div>
+
+          <div class="timer-status" id="timer-status" hidden>
+            <p class="timer-status__title" data-status-title></p>
+            <p class="timer-status__text" data-status-text></p>
+          </div>
+
+          <div class="countdown__foot">
+            <p class="countdown__date" data-i18n="countdown.date"></p>
+            <a class="text-link text-link--light" href="#rsvp">
+              <span class="text-link__label" data-i18n="hero.cta"></span>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 RSVP: navy intro beside the paper form -->
+    <section class="rsvp" id="rsvp" aria-labelledby="rsvp-title">
+      <header class="rsvp__head">
+        <div class="rsvp__bg media-slot" aria-hidden="true">
+          <!-- IMAGE SLOT: BACKGROUND
+               File: images/nexora-background.webp, abstract navy with warm orange curves. -->
+          <img class="media__img" src="images/nexora-background.webp" alt="" loading="lazy" decoding="async" style="--focus: 100% 100%; --focus-m: 90% 100%">
+        </div>
+        <div class="rsvp__intro" data-reveal>
+          <div class="datum datum--light"><span class="datum__num">04</span><span class="datum__label" data-i18n="rsvp.label"></span><span class="datum__line" aria-hidden="true"></span></div>
+          <h2 class="display rsvp__title" id="rsvp-title" data-i18n="rsvp.title"></h2>
+          <p class="rsvp__text" data-i18n="rsvp.text"></p>
+
+          <div class="deadline">
+            <span class="deadline__label" data-i18n="rsvp.deadlineLabel"></span>
+            <span class="deadline__date">05.12</span>
+            <span class="deadline__year" data-i18n="rsvp.deadlineValue"></span>
+          </div>
+
+          <ul class="rsvp__notes">
+            <li data-i18n="rsvp.duration"></li>
+            <li data-i18n="rsvp.why"></li>
+            <li data-i18n="rsvp.personal"></li>
+          </ul>
+        </div>
+      </header>
+
+      <div class="rsvp__panel" id="rsvp-panel">
+        <div class="rsvp__panel-inner">
+          <!-- Progress -->
+          <div class="stepper" id="stepper">
+            <div class="stepper__head" aria-hidden="true">
+              <span class="stepper__count"><span data-stepper-num>01</span><span class="stepper__of">/ 04</span></span>
+              <span class="stepper__current" data-stepper-name></span>
+            </div>
+            <ol class="stepper__list">
+              <li class="stepper__item" data-stepper="1"><button type="button" class="stepper__btn" disabled><span class="stepper__num">01</span><span class="stepper__name" data-i18n="rsvp.steps.1"></span></button></li>
+              <li class="stepper__item" data-stepper="2"><button type="button" class="stepper__btn" disabled><span class="stepper__num">02</span><span class="stepper__name" data-i18n="rsvp.steps.2"></span></button></li>
+              <li class="stepper__item" data-stepper="3"><button type="button" class="stepper__btn" disabled><span class="stepper__num">03</span><span class="stepper__name" data-i18n="rsvp.steps.3"></span></button></li>
+              <li class="stepper__item" data-stepper="4"><button type="button" class="stepper__btn" disabled><span class="stepper__num">04</span><span class="stepper__name" data-i18n="rsvp.steps.4"></span></button></li>
+            </ol>
+            <p class="sr-only" aria-live="polite" data-stepper-status></p>
+          </div>
+
+          <!--
+            Answers are validated in the browser and turned into a structured record
+            (buildResponse in js/rsvp.js). With RSVP_ENDPOINT empty, nothing is stored or sent.
+          -->
+          <form class="form" id="rsvp-form" novalidate>
+
+            <!-- Step 1: attendance -->
+            <section class="step" data-step="1" aria-labelledby="s1-title">
+              <h3 class="step__title" id="s1-title" tabindex="-1" data-i18n="rsvp.s1.title"></h3>
+              <div class="field" data-field="attendance">
+                <div class="options options--two" role="radiogroup" data-i18n-attr="aria-label:rsvp.s1.title" data-options="attendance" data-type="radio" data-name="attendance"></div>
+                <p class="field__error" aria-live="polite"></p>
+              </div>
+
+              <div class="reveal-block reveal-block--aside" data-when="attendance=declined" hidden>
+                <p class="step__note" data-i18n="rsvp.s1.declineNote"></p>
+                <div class="field" data-field="futureInfo">
+                  <p class="field__label" id="l-future" data-i18n="rsvp.s1.future"></p>
+                  <div class="options" role="radiogroup" aria-labelledby="l-future" data-options="futureInfo" data-type="radio" data-name="futureInfo"></div>
+                </div>
+                <div class="field-row">
+                  <div class="field" data-field="declineName">
+                    <label class="field__label" for="f-decline-name" data-i18n="rsvp.name"></label>
+                    <input class="field__input" id="f-decline-name" name="declineName" type="text" autocomplete="name" data-i18n-attr="placeholder:rsvp.namePh">
+                    <p class="field__error" aria-live="polite"></p>
+                  </div>
+                  <div class="field" data-field="declineEmail">
+                    <label class="field__label" for="f-decline-email">
+                      <span data-i18n="rsvp.email"></span>
+                      <span class="field__optional" data-optional-when="futureInfo!=yes" data-i18n="rsvp.optional"></span>
+                    </label>
+                    <input class="field__input" id="f-decline-email" name="declineEmail" type="email" autocomplete="email" inputmode="email" placeholder="name@company.com">
+                    <p class="field__error" aria-live="polite"></p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Step 2: guest profile -->
+            <section class="step" data-step="2" aria-labelledby="s2-title" hidden>
+              <h3 class="step__title" id="s2-title" tabindex="-1" data-i18n="rsvp.s2.title"></h3>
+              <p class="step__intro" data-i18n="rsvp.s2.intro"></p>
+
+              <div class="field-row">
+                <div class="field" data-field="fullName">
+                  <label class="field__label" for="f-name" data-i18n="rsvp.name"></label>
+                  <input class="field__input" id="f-name" name="fullName" type="text" autocomplete="name" data-i18n-attr="placeholder:rsvp.namePh">
+                  <p class="field__error" aria-live="polite"></p>
+                </div>
+                <div class="field" data-field="company">
+                  <label class="field__label" for="f-company" data-i18n="rsvp.company"></label>
+                  <input class="field__input" id="f-company" name="company" type="text" autocomplete="organization" data-i18n-attr="placeholder:rsvp.companyPh">
+                  <p class="field__error" aria-live="polite"></p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field" data-field="jobTitle">
+                  <label class="field__label" for="f-title">
+                    <span data-i18n="rsvp.jobTitle"></span>
+                    <span class="field__optional" data-i18n="rsvp.optional"></span>
+                  </label>
+                  <input class="field__input" id="f-title" name="jobTitle" type="text" autocomplete="organization-title" data-i18n-attr="placeholder:rsvp.jobTitlePh">
+                </div>
+                <div class="field" data-field="email">
+                  <label class="field__label" for="f-email" data-i18n="rsvp.email"></label>
+                  <input class="field__input" id="f-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="name@company.com">
+                  <p class="field__error" aria-live="polite"></p>
+                </div>
+              </div>
+
+              <div class="field" data-field="industry">
+                <p class="field__label" id="l-industry" data-i18n="rsvp.s2.industry"></p>
+                <div class="options options--chips" role="radiogroup" aria-labelledby="l-industry" data-options="industry" data-type="radio" data-name="industry"></div>
+                <p class="field__error" aria-live="polite"></p>
+                <div class="reveal-block reveal-block--inline" data-when="industry=other" hidden>
+                  <input class="field__input" name="industryOther" type="text" data-i18n-attr="placeholder:rsvp.specify;aria-label:rsvp.specify">
+                </div>
+              </div>
+
+              <div class="field" data-field="role">
+                <p class="field__label" id="l-role" data-i18n="rsvp.s2.role"></p>
+                <div class="options options--chips" role="radiogroup" aria-labelledby="l-role" data-options="role" data-type="radio" data-name="role"></div>
+                <p class="field__error" aria-live="polite"></p>
+                <div class="reveal-block reveal-block--inline" data-when="role=other" hidden>
+                  <input class="field__input" name="roleOther" type="text" data-i18n-attr="placeholder:rsvp.specify;aria-label:rsvp.specify">
+                </div>
+              </div>
+            </section>
+
+            <!-- Step 3: interests -->
+            <section class="step" data-step="3" aria-labelledby="s3-title" hidden>
+              <h3 class="step__title" id="s3-title" tabindex="-1" data-i18n="rsvp.s3.title"></h3>
+              <p class="step__intro" data-i18n="rsvp.s3.intro"></p>
+
+              <div class="field" data-field="topics">
+                <p class="field__label" id="l-topics">
+                  <span data-i18n="rsvp.s3.topics"></span>
+                  <span class="field__optional" data-i18n="rsvp.multi"></span>
+                </p>
+                <div class="options options--chips" role="group" aria-labelledby="l-topics" data-options="topics" data-type="checkbox" data-name="topics"></div>
+                <p class="field__error" aria-live="polite"></p>
+                <div class="reveal-block reveal-block--inline" data-when="topics=other" hidden>
+                  <input class="field__input" name="topicsOther" type="text" data-i18n-attr="placeholder:rsvp.specify;aria-label:rsvp.specify">
+                </div>
+              </div>
+
+              <div class="field" data-field="valueDrivers">
+                <p class="field__label" id="l-value">
+                  <span data-i18n="rsvp.s3.value"></span>
+                  <span class="field__optional" data-i18n="rsvp.multiOptional"></span>
+                </p>
+                <div class="options options--chips" role="group" aria-labelledby="l-value" data-options="valueDrivers" data-type="checkbox" data-name="valueDrivers"></div>
+              </div>
+
+              <div class="field" data-field="followUp">
+                <p class="field__label" id="l-follow">
+                  <span data-i18n="rsvp.s3.followUp"></span>
+                  <span class="field__optional" data-i18n="rsvp.optional"></span>
+                </p>
+                <div class="options options--chips" role="radiogroup" aria-labelledby="l-follow" data-options="followUp" data-type="radio" data-name="followUp"></div>
+                <div class="reveal-block" data-when="followUp=yes" hidden>
+                  <label class="field__label field__label--sub" for="f-follow-topic">
+                    <span data-i18n="rsvp.s3.followUpTopic"></span>
+                    <span class="field__optional" data-i18n="rsvp.optional"></span>
+                  </label>
+                  <textarea class="field__input field__input--area" id="f-follow-topic" name="followUpTopic" rows="3" data-i18n-attr="placeholder:rsvp.s3.followUpPh"></textarea>
+                </div>
+              </div>
+            </section>
+
+            <!-- Step 4: preferences -->
+            <section class="step" data-step="4" aria-labelledby="s4-title" hidden>
+              <h3 class="step__title" id="s4-title" tabindex="-1" data-i18n="rsvp.s4.title"></h3>
+              <p class="step__intro" data-i18n="rsvp.s4.intro"></p>
+
+              <div class="field" data-field="dietary">
+                <p class="field__label" id="l-diet">
+                  <span data-i18n="rsvp.s4.dietary"></span>
+                  <span class="field__optional" data-i18n="rsvp.optional"></span>
+                </p>
+                <div class="options options--chips" role="group" aria-labelledby="l-diet" data-options="dietary" data-type="checkbox" data-name="dietary"></div>
+                <div class="reveal-block reveal-block--inline" data-when="dietary=other" hidden>
+                  <input class="field__input" name="dietaryOther" type="text" data-i18n-attr="placeholder:rsvp.specify;aria-label:rsvp.specify">
+                </div>
+              </div>
+
+              <div class="field" data-field="accessibility">
+                <p class="field__label" id="l-access">
+                  <span data-i18n="rsvp.s4.access"></span>
+                  <span class="field__optional" data-i18n="rsvp.optional"></span>
+                </p>
+                <div class="options options--chips" role="radiogroup" aria-labelledby="l-access" data-options="accessibility" data-type="radio" data-name="accessibility"></div>
+                <div class="reveal-block" data-when="accessibility=yes" hidden>
+                  <label class="field__label field__label--sub" for="f-access-notes">
+                    <span data-i18n="rsvp.s4.accessNotes"></span>
+                    <span class="field__optional" data-i18n="rsvp.optional"></span>
+                  </label>
+                  <textarea class="field__input field__input--area" id="f-access-notes" name="accessibilityNotes" rows="3"></textarea>
+                </div>
+              </div>
+
+              <div class="checks">
+                <label class="check">
+                  <input type="checkbox" name="calendarInvite" value="yes">
+                  <span class="check__box" aria-hidden="true"></span>
+                  <span data-i18n="rsvp.s4.calendar"></span>
+                </label>
+                <label class="check">
+                  <input type="checkbox" name="marketingOptIn" value="yes">
+                  <span class="check__box" aria-hidden="true"></span>
+                  <span data-i18n="rsvp.s4.marketing"></span>
+                </label>
+              </div>
+            </section>
+
+            <!-- Step navigation -->
+            <div class="form__nav">
+              <button type="button" class="text-link text-link--back" id="rsvp-back" hidden>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H4M9 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+                <span class="text-link__label" data-i18n="rsvp.back"></span>
+              </button>
+              <button type="submit" class="btn btn--dark" id="rsvp-next">
+                <span class="btn__signal" aria-hidden="true"></span>
+                <span class="btn__label" data-next-label></span>
+                <span class="btn__spinner" aria-hidden="true"></span>
+                <svg class="btn__arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              </button>
+            </div>
+
+            <p class="form__alert" id="rsvp-alert" role="alert" hidden></p>
+            <p class="form__consent" id="rsvp-consent" hidden data-i18n="rsvp.consent"></p>
+            <p class="form__demo" data-demo-only><span class="tag" data-i18n="rsvp.demoTag"></span><span data-i18n="rsvp.demo"></span></p>
+          </form>
+
+          <!-- Confirmation -->
+          <div class="success" id="rsvp-success" hidden>
+            <p class="success__eyebrow" data-success="eyebrow"></p>
+            <h3 class="success__title" tabindex="-1" data-success="title"></h3>
+            <p class="success__line" data-success="line1"></p>
+            <p class="success__line" data-success="line2"></p>
+            <p class="success__note" data-success="note" hidden></p>
+            <p class="success__demo" data-demo-only><span class="tag" data-i18n="rsvp.demoTag"></span><span data-i18n="rsvp.demoSuccess"></span></p>
+
+            <div class="pass" id="guest-pass">
+              <div class="pass__top">
+                <span class="pass__brand">
+                  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 26V6l18 20V6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="22.5" y="3.5" width="5" height="5" fill="#F28A36"/></svg>
+                  NEXORA
+                </span>
+                <span class="pass__kind" data-i18n="rsvp.pass.label"></span>
+              </div>
+              <p class="pass__event" data-i18n="rsvp.pass.event"></p>
+              <dl class="pass__grid">
+                <div><dt data-i18n="rsvp.pass.guest"></dt><dd data-pass="name"></dd></div>
+                <div><dt data-i18n="rsvp.company"></dt><dd data-pass="company"></dd></div>
+                <div><dt data-i18n="details.date"></dt><dd data-i18n="hero.metaDateValue"></dd></div>
+                <div><dt data-i18n="details.time"></dt><dd>17:00–21:00</dd></div>
+              </dl>
+              <div class="pass__perf" aria-hidden="true"></div>
+              <p class="pass__foot">
+                <a class="place" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer"><span class="place__text">Rooms Hotel Tbilisi, <span data-i18n="details.addressValue"></span></span><svg class="place__icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><span class="sr-only" data-i18n="a11y.newTab"></span></a>
+              </p>
+            </div>
+
+            <div class="success__actions" data-success="actions">
+              <button type="button" class="btn btn--dark" data-add-calendar>
+                <span class="btn__label" data-i18n="details.calendar"></span>
+                <svg class="btn__arrow btn__arrow--down" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9l5 5 5-5M4 17h12" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              </button>
+              <a class="btn btn--outline-dark" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer">
+                <span class="btn__label" data-i18n="details.map"></span>
+                <span class="sr-only" data-i18n="a11y.newTab"></span>
+                <svg class="btn__arrow btn__arrow--out" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 14L14 6M7 6h7v7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              </a>
+            </div>
+
+            <button type="button" class="text-link text-link--back" id="rsvp-edit">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H4M9 5l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              <span class="text-link__label" data-i18n="rsvp.edit"></span>
+            </button>
+
+            <!-- Presentation aid: shows the CRM-ready record this form produces (demo only) -->
+            <details class="data-preview" data-demo-only>
+              <summary data-i18n="rsvp.data.summary"></summary>
+              <p class="data-preview__intro" data-i18n="rsvp.data.intro"></p>
+              <pre class="data-preview__code" id="rsvp-json"></pre>
+              <button type="button" class="text-link" id="rsvp-json-download">
+                <span class="text-link__label" data-i18n="rsvp.data.download"></span>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11M5 9l5 5 5-5M4 17h12" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+              </button>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p class="footer__word" aria-hidden="true">NEXORA</p>
+
+      <div class="footer__top">
+        <div class="footer__intro">
+          <p class="footer__event" data-i18n="footer.title"></p>
+          <p class="footer__tagline" data-i18n="footer.tagline"></p>
+        </div>
+        <div class="footer__info">
+          <p><span data-i18n="details.dateValue"></span><br>17:00–21:00</p>
+          <p>
+            <a class="place place--stack" href="https://www.google.com/maps/search/?api=1&amp;query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi" target="_blank" rel="noopener noreferrer">
+              <span class="place__line"><span class="place__text">Rooms Hotel Tbilisi</span><svg class="place__icon" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5l5-5M4.5 3.5h4v4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></span>
+              <span data-i18n="details.addressValue"></span>
+              <span class="sr-only" data-i18n="a11y.newTab"></span>
+            </a>
+          </p>
+        </div>
+        <nav class="footer__nav" data-i18n-attr="aria-label:a11y.footerNav">
+          <a href="#about" data-i18n="nav.about"></a>
+          <a href="#location" data-i18n="nav.location"></a>
+          <a href="#program" data-i18n="nav.program"></a>
+          <a href="#rsvp" data-i18n="nav.rsvp"></a>
+        </nav>
+      </div>
+
+      <div class="footer__bottom">
+        <p data-i18n="footer.concept"></p>
+        <p class="credit">
+          <span data-i18n="footer.credit"></span>
+          <span class="credit__studio">INVITÉ Studio</span>
+        </p>
+        <a class="to-top" href="#top">
+          <span data-i18n="footer.top"></span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Phones: sticky reply bar, shown after the hero and hidden over the RSVP section and footer -->
+  <div class="sticky-cta" id="sticky-cta" aria-hidden="true">
+    <span class="sticky-cta__meta" data-i18n="sticky.meta"></span>
+    <a class="btn btn--primary btn--small" href="#rsvp" tabindex="-1">
+      <span class="btn__signal" aria-hidden="true"></span>
+      <span class="btn__label" data-i18n="nav.cta"></span>
+      <svg class="btn__arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13M11 5l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+    </a>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/rsvp.js"></script>
+</body>
+</html>
