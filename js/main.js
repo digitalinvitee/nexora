@@ -60,6 +60,7 @@
       'awards.sealedTitle': 'ბიულეტენი დალუქულია',
       'awards.sealedText': 'გმადლობთ. თქვენი ხმა ანონიმურია; შედეგებს 26 დეკემბერს, დაჯილდოებაზე გავიგებთ.',
       'awards.already': 'თქვენ უკვე მიეცით ხმა',
+      'awards.change': 'ხმის შეცვლა',
       'dept.sales': 'გაყიდვები',
       'dept.marketing': 'მარკეტინგი',
       'dept.tech': 'ტექნოლოგიები',
@@ -158,6 +159,7 @@
       'awards.sealedTitle': 'Your ballot is sealed',
       'awards.sealedText': 'Thank you. Your vote is anonymous; we will all hear the results at the awards on December 26.',
       'awards.already': 'You have already voted',
+      'awards.change': 'Change your vote',
       'dept.sales': 'Sales',
       'dept.marketing': 'Marketing',
       'dept.tech': 'Technology',
@@ -499,6 +501,7 @@
         if (next >= 0) self.timer = setTimeout(function () { self.go(next); }, calm ? 0 : 700);
       });
       $('#ballot').addEventListener('submit', function (e) { e.preventDefault(); self.send(); });
+      $('#reVote').addEventListener('click', function () { self.reopen(); });
       if (saved && saved.sealed) { this.picks = saved.picks || {}; this.seal(false); }
       this.ready = true;
       this.render();
@@ -557,6 +560,14 @@
         try { localStorage.setItem(BALLOT_KEY, JSON.stringify({ sealed: true, picks: self.picks })); } catch (e) {}
         self.seal(true);
       }).catch(function () { btn.disabled = false; }).then(function () { label.textContent = t('awards.seal'); });
+    },
+    reopen: function () {
+      this.sealed = false; this.again = false; this.cur = 0;
+      try { localStorage.removeItem(BALLOT_KEY); } catch (e) {}
+      $('#sealed').hidden = true; $('#sealed').classList.remove('is-sealing', 'is-done');
+      $('#ballot').hidden = false;
+      this.render();
+      $('#ballot').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
     },
     seal: function (animate) {
       this.sealed = true; this.again = !animate;
