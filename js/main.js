@@ -1,596 +1,731 @@
-/*
-  NEXORA Annual Partner Summit 2026: page interactions
-  ---------------------------------------------------------------
-  1. Language (GE / EN) and the shared API (window.NEXORA) used by rsvp.js
-  2. Navigation: scrolled state, sliding active indicator, mobile menu
-  3. Image slots
-  4. Intro, hero entrance and scroll reveals
-  5. Program schedule (drawn once on entry)
-  6. Countdown
-  7. Add to calendar (.ics generated in the browser)
-  8. Mobile sticky RSVP bar
-*/
+/* NEXORA Year-End Gala 2026: dictionary and page behaviour.
+   Texts: data-i18n (text) and data-i18n-attr="attr:key". The guest's name goes into every [data-guest].
+   Personal links: ?guest=Mariam%20Qajaia (any language). Without it, the sample guest below is shown.
+   ?open skips the opening; ?lang=en opens in English.
+   The reply form and the awards ballot are presentation versions: nothing is stored or sent.
+   Set RSVP_URL to collect replies and VOTE_URL to collect ballots (for example a Google Apps Script web app). */
 (function () {
   'use strict';
 
-  var DICT = window.NEXORA_I18N || {};
-  var LANGS = ['ka', 'en'];
-  var DEFAULT_LANG = 'ka';
-  var STORAGE_KEY = 'nexora-lang';
-  var INTRO_KEY = 'nexora-intro';
+  var RSVP_URL = '';
 
-  // Event start and end in Tbilisi time (UTC+4)
-  var EVENT_START = new Date('2026-12-12T17:00:00+04:00').getTime();
-  var EVENT_END = new Date('2026-12-12T21:00:00+04:00').getTime();
-
-  var root = document.documentElement;
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var currentLang = DEFAULT_LANG;
-  var langListeners = [];
-
-  var $ = function (sel, ctx) { return (ctx || document).querySelector(sel); };
-  var $$ = function (sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); };
-
-  function t(key) {
-    var table = DICT[currentLang] || {};
-    if (Object.prototype.hasOwnProperty.call(table, key)) return table[key];
-    var fallback = DICT[DEFAULT_LANG] || {};
-    return Object.prototype.hasOwnProperty.call(fallback, key) ? fallback[key] : '';
-  }
-
-  function store(kind, key, value) {
-    try {
-      var s = window[kind];
-      if (value === undefined) return s.getItem(key);
-      s.setItem(key, value);
-    } catch (e) { /* storage unavailable: nothing is remembered */ }
-    return null;
-  }
-
-  /* ------------------------------------------------------------------
-     1. Language
-     ------------------------------------------------------------------ */
-  function translate(scope) {
-    var ctx = scope || document;
-    $$('[data-i18n]', ctx).forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
-    $$('[data-i18n-html]', ctx).forEach(function (el) { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
-    $$('[data-i18n-attr]', ctx).forEach(function (el) {
-      el.getAttribute('data-i18n-attr').split(';').forEach(function (pair) {
-        var parts = pair.split(':');
-        if (parts.length === 2) el.setAttribute(parts[0].trim(), t(parts[1].trim()));
-      });
-    });
-  }
-
-  function initialLang() {
-    var fromUrl = new URLSearchParams(window.location.search).get('lang');
-    if (fromUrl === 'ge') fromUrl = 'ka';
-    if (LANGS.indexOf(fromUrl) > -1) return fromUrl;
-    var stored = store('localStorage', STORAGE_KEY);
-    return LANGS.indexOf(stored) > -1 ? stored : DEFAULT_LANG;
-  }
-
-  function applyLang(lang) {
-    currentLang = LANGS.indexOf(lang) > -1 ? lang : DEFAULT_LANG;
-    root.lang = currentLang;
-    translate(document);
-
-    document.title = t('meta.title');
-    var desc = $('meta[name="description"]');
-    if (desc) desc.setAttribute('content', t('meta.description'));
-
-    $$('.lang__btn').forEach(function (btn) {
-      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-lang') === currentLang));
-    });
-    langListeners.forEach(function (fn) { fn(currentLang); });
-  }
-
-  function switchLang(lang) {
-    if (lang === currentLang) return;
-    store('localStorage', STORAGE_KEY, lang);
-    if (reduceMotion.matches) { applyLang(lang); return; }
-    document.body.classList.add('is-switching');
-    window.setTimeout(function () {
-      applyLang(lang);
-      document.body.classList.remove('is-switching');
-    }, 200);
-  }
-
-  $$('.lang__btn').forEach(function (btn) {
-    btn.addEventListener('click', function () { switchLang(btn.getAttribute('data-lang')); });
-  });
-
-  // Development aid: keys present in only one language
-  (function checkDictionary() {
-    var ka = DICT.ka || {}, en = DICT.en || {};
-    var missing = Object.keys(ka).filter(function (k) { return !(k in en); })
-      .concat(Object.keys(en).filter(function (k) { return !(k in ka); }));
-    if (missing.length) console.warn('[NEXORA i18n] keys missing in one language:', missing);
-  })();
-
-  /* ------------------------------------------------------------------
-     2. Navigation
-     ------------------------------------------------------------------ */
-  var nav = $('#nav');
-  var burger = $('#burger');
-  var menu = $('#menu');
-  var navLinks = $$('.nav__links a');
-  var indicator = $('.nav__indicator');
-  var menuCloseTimer = null;
-  var activeId = null;
-
-  // Solid once you leave the top; steps aside while reading down, returns on the way up
-  var lastY = window.scrollY;
-  function onScrollNav() {
-    var y = window.scrollY;
-    nav.classList.toggle('is-scrolled', y > 24);
-    var menuOpen = document.body.classList.contains('menu-open');
-    if (!menuOpen && Math.abs(y - lastY) > 6) {
-      nav.classList.toggle('is-tucked', y > lastY && y > window.innerHeight * 0.6);
-      lastY = y;
+  var T = {
+    ka: {
+      'meta.title': 'NEXORA · საახალწლო საღამო 2026',
+      'guest.sample': 'მარიამ ქაჯაია',
+      'a11y.lang': 'ენის არჩევა',
+      'intro.for': 'პირადი მოსაწვევი',
+      'intro.open': 'მოსაწვევის გახსნა',
+      'intro.sound': 'მოსაწვევი მუსიკით გაიხსნება',
+      'sound.label': 'მუსიკა',
+      'hero.title': 'გიწვევთ NEXORA‑ს საახალწლო კორპორატიულ საღამოზე',
+      'when.day': 'როდის',
+      'when.dayValue': 'შაბათი, 26 დეკემბერი 2026',
+      'when.time': 'დრო',
+      'when.place': 'სად',
+      'count.title': 'საღამომდე დარჩა',
+      'count.started': 'საღამო დაიწყო',
+      'count.d': 'დღე',
+      'count.h': 'საათი',
+      'count.m': 'წუთი',
+      'count.s': 'წამი',
+      'letter.title': 'წელი, რომელიც ერთად შევქმენით.',
+      'letter.p1': '2026 წელი ჩვენი გუნდის წელი იყო: ყოველი მიღწევის უკან თქვენი შრომა და ენთუზიაზმი დგას.',
+      'letter.p2': 'გიწვევთ საახალწლო საღამოზე, სადაც ამ წელს ერთად აღვნიშნავთ: საზეიმო ვახშამი, გასართობი შოუ, მუსიკა და დაჯილდოება, სადაც წლის საუკეთესო თანამშრომლებს თავად თქვენ აირჩევთ.',
+      'letter.signOff': 'მადლიერებით,',
+      'letter.signName': 'NEXORA‑ს ხელმძღვანელობა',
+      'program.title': 'საღამოს პროგრამა',
+      'program.1': 'სტუმრების მიღება და კოქტეილი',
+      'program.2': 'საზეიმო ვახშამი',
+      'program.3': 'გასართობი შოუ',
+      'program.4': 'დაჯილდოება: წლის საუკეთესო თანამშრომლები',
+      'program.5': 'DJ და ცეკვა',
+      'program.6': 'შუაღამის სადღეგრძელო',
+      'awards.title': 'წლის ჯილდოები',
+      'awards.lede': 'ყოველი განყოფილება თავად ირჩევს თავის საუკეთესო თანამშრომელს. გამარჯვებულებს საღამოს, 22:00-ზე, დაჯილდოებაზე დავასახელებთ.',
+      'awards.r1t': 'ხმის მიცემა',
+      'awards.r1': 'დახურული და ანონიმური: თქვენი სახელი ბიულეტენს არ ერთვის.',
+      'awards.r2t': 'წესი',
+      'awards.r2': 'თითო განყოფილებაში ერთი ხმა. შეგიძლიათ ხმა მისცეთ მხოლოდ იმ განყოფილებებს, რომლებსაც კარგად იცნობთ.',
+      'awards.r3t': 'ვადა',
+      'awards.r3': 'ხმის მიცემა სრულდება 22 დეკემბერს, 18:00-ზე.',
+      'awards.depts': 'განყოფილებები',
+      'awards.step': 'განყოფილება {n} / {t}',
+      'awards.count': 'არჩეულია {n} / {t}',
+      'awards.seal': 'ბიულეტენის დალუქვა',
+      'awards.sending': 'იგზავნება…',
+      'awards.demo': 'საპრეზენტაციო ვერსია: ხმა არსად იგზავნება და არ ინახება.',
+      'awards.sheet': 'ბიულეტენი',
+      'awards.sealedTitle': 'ბიულეტენი დალუქულია',
+      'awards.sealedText': 'გმადლობთ. თქვენი ხმა ანონიმურია; შედეგებს 26 დეკემბერს, დაჯილდოებაზე გავიგებთ.',
+      'awards.already': 'თქვენ უკვე მიეცით ხმა',
+      'dept.sales': 'გაყიდვები',
+      'dept.marketing': 'მარკეტინგი',
+      'dept.tech': 'ტექნოლოგიები',
+      'dept.finance': 'ფინანსები',
+      'dept.ops': 'ოპერაციები',
+      'dept.people': 'ადამიანური რესურსები',
+      'dress.title': 'ჩაცმის სტილი',
+      'dress.him': 'მამაკაცებისთვის',
+      'dress.himText': 'სმოკინგი ან მუქი კლასიკური კოსტიუმი, ჰალსტუხ-პეპელა.',
+      'dress.her': 'ქალბატონებისთვის',
+      'dress.herText': 'გრძელი საღამოს კაბა ან ელეგანტური კოქტეილის კაბა.',
+      'dress.palette': 'საღამოს ფერები',
+      'dress.alt': 'ქალბატონი შამპანურისფერ გრძელ კაბაში და მამაკაცი სმოკინგში',
+      'dress.c1': 'შავი',
+      'dress.c2': 'შუაღამის ლურჯი',
+      'dress.c3': 'ვერცხლისფერი',
+      'dress.c4': 'შამპანური',
+      'place.alt': 'Rooms Hotel Tbilisi',
+      'place.address': 'მისამართი',
+      'place.addressValue': 'მერაბ კოსტავას ქუჩა 14, თბილისი',
+      'place.arrival': 'სტუმრების მიღება',
+      'place.arrivalValue': '19:00-დან',
+      'place.dress': 'ჩაცმის სტილი',
+      'place.map': 'რუკაზე ნახვა',
+      'place.calendar': 'კალენდარში დამატება',
+      'reply.title': 'დაადასტურეთ დასწრება',
+      'reply.by': 'გთხოვთ, უპასუხოთ 20 დეკემბრამდე.',
+      'reply.yes': 'დავესწრები',
+      'reply.no': 'ვერ დავესწრები',
+      'reply.name': 'სახელი და გვარი',
+      'reply.company': 'განყოფილება',
+      'reply.send': 'პასუხის გაგზავნა',
+      'reply.confirm': 'დასწრების დადასტურება',
+      'reply.optional': '(არასავალდებულო)',
+      'reply.sending': 'იგზავნება…',
+      'reply.demo': 'ეს საპრეზენტაციო ვერსიაა: პასუხი არსად იგზავნება და არ ინახება.',
+      'err.choice': 'აირჩიეთ, დაესწრებით თუ არა.',
+      'err.name': 'მიუთითეთ სახელი და გვარი.',
+      'err.send': 'პასუხი ვერ გაიგზავნა. შეამოწმეთ ინტერნეტი და სცადეთ ხელახლა.',
+      'pass.role': 'სტუმარი',
+      'pass.status': 'დასწრება დადასტურებულია',
+      'pass.text': 'თქვენ სტუმრების სიაში ხართ. ეს ბეჯი შესასვლელთან წარადგინეთ.',
+      'pass.edit': 'პასუხის შეცვლა',
+      'declined.title': 'გმადლობთ, რომ გვაცნობეთ.',
+      'declined.text': 'გვენატრებით. ბიულეტენით ხმის მიცემა მაინც შეგიძლიათ.',
+      'foot.concept': 'საკონცეფციო პროექტი. NEXORA და ეს ღონისძიება გამოგონილია.',
+      'cal.title': 'NEXORA საახალწლო საღამო 2026'
+    },
+    en: {
+      'meta.title': 'NEXORA · Year-End Gala 2026',
+      'guest.sample': 'Mariam Qajaia',
+      'a11y.lang': 'Choose language',
+      'intro.for': 'A personal invitation for',
+      'intro.open': 'Open the invitation',
+      'intro.sound': 'The invitation opens with music',
+      'sound.label': 'Music',
+      'hero.title': 'you are invited to the NEXORA Year-End Gala',
+      'when.day': 'When',
+      'when.dayValue': 'Saturday, December 26, 2026',
+      'when.time': 'Time',
+      'when.place': 'Where',
+      'count.title': 'Until the evening',
+      'count.started': 'The evening has begun',
+      'count.d': 'days',
+      'count.h': 'hours',
+      'count.m': 'minutes',
+      'count.s': 'seconds',
+      'letter.title': 'The year we made together.',
+      'letter.p1': '2026 belonged to our team: behind every result is your work and your energy.',
+      'letter.p2': 'Join us for a year-end evening to celebrate it together: a gala dinner, a show, music, and an awards ceremony where you choose the Employees of the Year.',
+      'letter.signOff': 'With gratitude,',
+      'letter.signName': 'The NEXORA Leadership Team',
+      'program.title': 'The evening',
+      'program.1': 'Welcome cocktails',
+      'program.2': 'Gala dinner',
+      'program.3': 'The show',
+      'program.4': 'Awards: Employees of the Year',
+      'program.5': 'DJ and dancing',
+      'program.6': 'Midnight toast',
+      'awards.title': 'The Year’s Awards',
+      'awards.lede': 'Each department chooses its own Employee of the Year. The winners are announced on the night, at the 22:00 awards.',
+      'awards.r1t': 'Voting',
+      'awards.r1': 'Closed and anonymous: your name is not attached to the ballot.',
+      'awards.r2t': 'Rule',
+      'awards.r2': 'One vote per department. Vote only in the departments you know well.',
+      'awards.r3t': 'Closes',
+      'awards.r3': 'Voting closes on December 22 at 18:00.',
+      'awards.depts': 'Departments',
+      'awards.step': 'Department {n} of {t}',
+      'awards.count': '{n} of {t} chosen',
+      'awards.seal': 'Seal the ballot',
+      'awards.sending': 'Sending…',
+      'awards.demo': 'Presentation version: the vote is not sent or stored.',
+      'awards.sheet': 'Ballot',
+      'awards.sealedTitle': 'Your ballot is sealed',
+      'awards.sealedText': 'Thank you. Your vote is anonymous; we will all hear the results at the awards on December 26.',
+      'awards.already': 'You have already voted',
+      'dept.sales': 'Sales',
+      'dept.marketing': 'Marketing',
+      'dept.tech': 'Technology',
+      'dept.finance': 'Finance',
+      'dept.ops': 'Operations',
+      'dept.people': 'People and Culture',
+      'dress.title': 'Dress code',
+      'dress.him': 'For him',
+      'dress.himText': 'A tuxedo or a dark classic suit, with a bow tie.',
+      'dress.her': 'For her',
+      'dress.herText': 'A long evening gown or an elegant cocktail dress.',
+      'dress.palette': 'The evening’s colours',
+      'dress.alt': 'A woman in a long champagne gown and a man in a tuxedo',
+      'dress.c1': 'Black',
+      'dress.c2': 'Midnight blue',
+      'dress.c3': 'Silver',
+      'dress.c4': 'Champagne',
+      'place.alt': 'Rooms Hotel Tbilisi',
+      'place.address': 'Address',
+      'place.addressValue': '14 Merab Kostava Street, Tbilisi',
+      'place.arrival': 'Guest arrival',
+      'place.arrivalValue': 'From 19:00',
+      'place.dress': 'Dress code',
+      'place.map': 'Open the map',
+      'place.calendar': 'Add to calendar',
+      'reply.title': 'Confirm your attendance',
+      'reply.by': 'Kindly reply by December 20.',
+      'reply.yes': 'I will attend',
+      'reply.no': 'I cannot attend',
+      'reply.name': 'Full name',
+      'reply.company': 'Department',
+      'reply.send': 'Send reply',
+      'reply.confirm': 'Confirm attendance',
+      'reply.optional': '(optional)',
+      'reply.sending': 'Sending…',
+      'reply.demo': 'This is a presentation version: replies are not sent or stored.',
+      'err.choice': 'Choose whether you will attend.',
+      'err.name': 'Enter your full name.',
+      'err.send': 'The reply was not sent. Check your connection and try again.',
+      'pass.role': 'Guest',
+      'pass.status': 'Attendance confirmed',
+      'pass.text': 'You are on the guest list. Show this badge at the entrance.',
+      'pass.edit': 'Change reply',
+      'declined.title': 'Thank you for letting us know.',
+      'declined.text': 'We will miss you. You can still vote in the awards ballot.',
+      'foot.concept': 'Concept project. NEXORA and this event are fictional.',
+      'cal.title': 'NEXORA Year-End Gala 2026'
     }
-    if (menuOpen || y < 24) nav.classList.remove('is-tucked');
-  }
-  window.addEventListener('scroll', onScrollNav, { passive: true });
-  onScrollNav();
-
-  function moveIndicator() {
-    var link = navLinks.filter(function (a) { return a.getAttribute('data-nav') === activeId; })[0];
-    navLinks.forEach(function (a) {
-      a.classList.toggle('is-active', a === link);
-      if (a === link) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
-    });
-    if (!link) { indicator.style.opacity = '0'; return; }
-    indicator.style.opacity = '1';
-    indicator.style.width = link.offsetWidth + 'px';
-    // .nav__links is positioned, so offsetLeft is already relative to it
-    indicator.style.transform = 'translateX(' + link.offsetLeft + 'px)';
-  }
-
-  function setBurgerLabel() {
-    var open = burger.getAttribute('aria-expanded') === 'true';
-    burger.setAttribute('aria-label', t(open ? 'a11y.menuClose' : 'a11y.menuOpen'));
-  }
-
-  // While the menu is open, the page behind it is taken out of the tab order
-  function setPageInert(on) {
-    [$('main'), $('.footer'), $('#sticky-cta')].forEach(function (el) {
-      if (el) el.toggleAttribute('inert', on);
-    });
-  }
-
-  function openMenu() {
-    window.clearTimeout(menuCloseTimer);
-    menu.hidden = false;
-    window.requestAnimationFrame(function () {
-      window.requestAnimationFrame(function () { menu.classList.add('is-open'); });
-    });
-    burger.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('menu-open');
-    nav.classList.add('is-scrolled');
-    setPageInert(true);
-    setBurgerLabel();
-  }
-
-  function closeMenu(returnFocus) {
-    if (burger.getAttribute('aria-expanded') !== 'true') return;
-    menu.classList.remove('is-open');
-    burger.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('menu-open');
-    setPageInert(false);
-    setBurgerLabel();
-    onScrollNav();
-    menuCloseTimer = window.setTimeout(function () { menu.hidden = true; }, reduceMotion.matches ? 0 : 600);
-    if (returnFocus) burger.focus();
-  }
-
-  burger.addEventListener('click', function () {
-    if (burger.getAttribute('aria-expanded') === 'true') closeMenu(false); else openMenu();
-  });
-  $$('a', menu).forEach(function (a) {
-    a.addEventListener('click', function () { if (a.getAttribute('href').charAt(0) === '#') closeMenu(false); });
-  });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(true); });
-  window.matchMedia('(min-width: 961px)').addEventListener('change', function (mq) {
-    if (mq.matches) closeMenu(false);
-    moveIndicator();
-  });
-  window.addEventListener('resize', moveIndicator);
-  langListeners.push(setBurgerLabel, function () { window.requestAnimationFrame(moveIndicator); });
-
-  // Scroll spy: sections without a nav link (hero, countdown, footer) clear the indicator
-  if ('IntersectionObserver' in window) {
-    var spy = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        activeId = entry.target.id || null;
-        moveIndicator();
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    $$('#top, #about, #location, #program, .countdown, #rsvp, .footer').forEach(function (el) { spy.observe(el); });
-  }
-
-  /* ------------------------------------------------------------------
-     3. Image slots: a photo fades in over its placeholder once loaded,
-        then the placeholder is switched off. If a file is missing,
-        the designed placeholder simply stays.
-     ------------------------------------------------------------------ */
-  $$('.media__img[src]').forEach(function (img) {
-    var slot = img.closest('.media-slot');
-    function done() {
-      img.classList.add('is-loaded');
-      if (slot) window.setTimeout(function () { slot.classList.add('is-photo'); }, 1400);
-    }
-    function fail() {
-      img.removeAttribute('src');
-      console.info('[NEXORA] image not found, showing placeholder:', img.currentSrc || 'slot');
-    }
-    if (img.complete && img.naturalWidth) done();
-    else {
-      img.addEventListener('load', done, { once: true });
-      img.addEventListener('error', fail, { once: true });
-    }
-  });
-
-  /* ------------------------------------------------------------------
-     4. Intro, hero entrance and scroll reveals
-     ------------------------------------------------------------------ */
-  function revealHero() { document.body.classList.add('is-loaded'); }
-
-  /* The intro plays once per session (decided by the inline script in <head>).
-     Its percentage follows three real milestones: the document, the web fonts
-     and the hero photograph. The bar never runs ahead of what has loaded and
-     never takes less than MIN_MS, so a cached visit still reads as a deliberate
-     reveal. On a slow connection it stops waiting at MAX_MS and lets the page
-     load in place: the hero photo fades in whenever it arrives. */
-  function runIntro(onReveal) {
-    var intro = $('#intro');
-    if (!intro || !root.classList.contains('intro-on')) {
-      if (intro) intro.remove();
-      onReveal();
-      return;
-    }
-
-    var MIN_MS = 1250;
-    var MAX_MS = 3400;
-    var fill = $('#intro-fill');
-    var out = $('#intro-percent');
-    var milestones = { document: true, fonts: false, hero: false };
-    var start = performance.now();
-    var shown = 0;
-    var finished = false;
-
-    root.classList.add('intro-lock');
-
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { milestones.fonts = true; });
-    } else {
-      milestones.fonts = true;
-    }
-    var heroImg = $('.hero .media__img');
-    if (!heroImg || !heroImg.getAttribute('src') || (heroImg.complete && heroImg.naturalWidth)) {
-      milestones.hero = true;
-    } else {
-      var heroDone = function () { milestones.hero = true; };
-      heroImg.addEventListener('load', heroDone, { once: true });
-      heroImg.addEventListener('error', heroDone, { once: true });
-    }
-
-    function loadedShare() {
-      var keys = Object.keys(milestones);
-      return keys.filter(function (k) { return milestones[k]; }).length / keys.length;
-    }
-
-    function render(value) {
-      fill.style.transform = 'scaleX(' + value.toFixed(4) + ')';
-      out.textContent = String(Math.round(value * 100));
-    }
-
-    function finish() {
-      if (finished) return;
-      finished = true;
-      render(1);
-      store('sessionStorage', INTRO_KEY, '1');
-      intro.classList.add('is-leaving');
-      // The hero begins to settle while the curtain lifts, so the two read as one movement
-      window.setTimeout(onReveal, 380);
-      window.setTimeout(function () {
-        root.classList.remove('intro-on', 'intro-lock');
-        intro.remove();
-      }, 1500);
-    }
-
-    function frame(now) {
-      if (finished) return;
-      var elapsed = now - start;
-      var pace = Math.min(1, elapsed / MIN_MS);
-      var target = elapsed > MAX_MS ? 1 : Math.min(loadedShare(), pace);
-      shown += (target - shown) * 0.14;
-      if (target === 1 && shown > 0.996) { finish(); return; }
-      render(shown);
-      window.requestAnimationFrame(frame);
-    }
-    window.requestAnimationFrame(frame);
-  }
-
-  function startHero() {
-    if (document.fonts && document.fonts.ready) {
-      var heroTimeout = window.setTimeout(revealHero, 600);
-      document.fonts.ready.then(function () { window.clearTimeout(heroTimeout); revealHero(); });
-    } else {
-      revealHero();
-    }
-  }
-
-  var revealables = $$('[data-reveal]');
-  if ('IntersectionObserver' in window && !reduceMotion.matches) {
-    var revealObserver = new IntersectionObserver(function (entries) {
-      var batch = entries.filter(function (e) { return e.isIntersecting; });
-      batch.forEach(function (entry, i) {
-        entry.target.style.setProperty('--reveal-delay', Math.min(i * 0.08, 0.4) + 's');
-        entry.target.classList.add('is-visible');
-        revealObserver.unobserve(entry.target);
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    revealables.forEach(function (el) { revealObserver.observe(el); });
-  } else {
-    revealables.forEach(function (el) { el.classList.add('is-visible'); });
-  }
-
-  /* Image drift: photographs move a few percent slower than the page.
-     Only images on screen are updated; nothing runs with reduced motion. */
-  var drifting = $$('[data-parallax]');
-  if (drifting.length && 'IntersectionObserver' in window && !reduceMotion.matches) {
-    var inView = [];
-    var driftTicking = false;
-    var updateDrift = function () {
-      driftTicking = false;
-      var vh = window.innerHeight;
-      inView.forEach(function (img) {
-        var box = img.parentElement.getBoundingClientRect();
-        var progress = (box.top + box.height / 2 - vh / 2) / (vh + box.height); // about -0.5 to 0.5
-        img.style.setProperty('--drift', (progress * -12).toFixed(2) + '%');
-      });
-    };
-    var requestDrift = function () {
-      if (!driftTicking && inView.length) { driftTicking = true; window.requestAnimationFrame(updateDrift); }
-    };
-    var driftObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        var i = inView.indexOf(entry.target);
-        if (entry.isIntersecting && i < 0) inView.push(entry.target);
-        if (!entry.isIntersecting && i > -1) inView.splice(i, 1);
-      });
-      requestDrift();
-    });
-    drifting.forEach(function (img) { img.classList.add('is-drifting'); driftObserver.observe(img); });
-    window.addEventListener('scroll', requestDrift, { passive: true });
-    window.addEventListener('resize', requestDrift);
-  }
-
-  /* ------------------------------------------------------------------
-     5. Program schedule: drawn once when it enters the viewport. The rail
-        extends, then each time slot settles in sequence (timing in CSS).
-     ------------------------------------------------------------------ */
-  var schedule = $('#schedule');
-  if ('IntersectionObserver' in window && !reduceMotion.matches) {
-    var scheduleObserver = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      schedule.classList.add('is-drawn');
-      scheduleObserver.disconnect();
-    }, { rootMargin: '0px 0px -15% 0px', threshold: 0.2 });
-    scheduleObserver.observe(schedule);
-  } else {
-    schedule.classList.add('is-drawn');
-  }
-
-  /* ------------------------------------------------------------------
-     6. Countdown: digits ease in when they change, no idle animation
-     ------------------------------------------------------------------ */
-  var timer = $('#timer');
-  var timerStatus = $('#timer-status');
-  var units = {
-    days: $('[data-unit="days"]', timer),
-    hours: $('[data-unit="hours"]', timer),
-    minutes: $('[data-unit="minutes"]', timer),
-    seconds: $('[data-unit="seconds"]', timer)
   };
-  var countdownState = null;
-  var countdownInterval = null;
 
-  function pad(n) { return n < 10 ? '0' + n : String(n); }
+  // Nominees for Employee of the Year, by department: [Georgian name, English name, Georgian role, English role]
+  var DEPTS = [
+    { key: 'sales', people: [
+      ['ანა მაისურაძე', 'Ana Maisuradze', 'უფროსი მენეჯერი, კორპორატიული კლიენტები', 'Senior Manager, Corporate Clients'],
+      ['გიორგი კაპანაძე', 'Giorgi Kapanadze', 'რეგიონული გაყიდვები', 'Regional Sales'],
+      ['ლევან ჯაფარიძე', 'Levan Japaridze', 'ახალი ბაზრები', 'New Markets']] },
+    { key: 'marketing', people: [
+      ['მარიამ ხუციშვილი', 'Mariam Khutsishvili', 'ბრენდის მენეჯერი', 'Brand Manager'],
+      ['თამარ გელაშვილი', 'Tamar Gelashvili', 'ციფრული მარკეტინგი', 'Digital Marketing'],
+      ['დავით ნოზაძე', 'Davit Nozadze', 'კომუნიკაციები', 'Communications']] },
+    { key: 'tech', people: [
+      ['ლუკა ჩიქოვანი', 'Luka Chikovani', 'წამყვანი დეველოპერი', 'Lead Developer'],
+      ['სალომე ბაქრაძე', 'Salome Bakradze', 'პროდუქტის დიზაინერი', 'Product Designer'],
+      ['ნიკა ტაბიძე', 'Nika Tabidze', 'ინფრასტრუქტურა', 'Infrastructure']] },
+    { key: 'finance', people: [
+      ['ეკა ლორთქიფანიძე', 'Eka Lortkipanidze', 'ფინანსური ანალიტიკოსი', 'Financial Analyst'],
+      ['ირაკლი მესხი', 'Irakli Meskhi', 'ბუღალტერია', 'Accounting'],
+      ['ქეთევან ცერცვაძე', 'Ketevan Tsertsvadze', 'ხაზინა', 'Treasury']] },
+    { key: 'ops', people: [
+      ['ზურაბ გოგიტიძე', 'Zurab Gogitidze', 'ლოჯისტიკა', 'Logistics'],
+      ['ნათია ჯავახიშვილი', 'Natia Javakhishvili', 'მომსახურების ხარისხი', 'Service Quality'],
+      ['ბექა სურმავა', 'Beka Surmava', 'შესყიდვები', 'Procurement']] },
+    { key: 'people', people: [
+      ['ლიკა ადამია', 'Lika Adamia', 'ტალანტების მოზიდვა', 'Talent Acquisition'],
+      ['სანდრო ჭელიძე', 'Sandro Chelidze', 'სწავლება და განვითარება', 'Learning and Development'],
+      ['მაკა ღლონტი', 'Maka Ghlonti', 'შიდა კომუნიკაცია', 'Internal Communications']] }
+  ];
 
-  function renderStatus() {
-    if (!countdownState || countdownState === 'upcoming') return;
-    var prefix = countdownState === 'live' ? 'countdown.live' : 'countdown.done';
-    $('[data-status-title]', timerStatus).textContent = t(prefix + 'Title');
-    $('[data-status-text]', timerStatus).textContent = t(prefix + 'Text');
-  }
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var params = new URLSearchParams(location.search);
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var lang = 'ka';
+  var t = function (k) { return (T[lang] && T[lang][k]) || T.ka[k] || ''; };
+  var invited = (params.get('guest') || '').trim().slice(0, 60);
+  var guest = function () { return invited || t('guest.sample'); };
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var ease = function (k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
+  var NS = 'http://www.w3.org/2000/svg';
 
-  // Each digit has its own slot; only digits that change move (old rises out, new rises in)
-  function buildDigits(el, text) {
+  /* ── Text helpers ── */
+  function splitWords(el, cls, masked) {
+    var words = el.textContent.trim().split(/\s+/);
     el.textContent = '';
-    text.split('').forEach(function (ch) {
-      var slot = document.createElement('span');
-      slot.className = 'digit';
-      var glyph = document.createElement('span');
-      glyph.className = 'digit__glyph';
-      glyph.textContent = ch;
-      slot.appendChild(glyph);
-      el.appendChild(slot);
+    words.forEach(function (w, i) {
+      var s = document.createElement('span');
+      if (masked) {
+        s.className = 'w';
+        var inner = document.createElement('span'); inner.textContent = w; inner.style.setProperty('--i', i); s.appendChild(inner);
+      } else { s.className = cls; s.textContent = w; }
+      el.appendChild(s);
+      if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
     });
+    if (masked) el.setAttribute('aria-label', words.join(' '));
   }
 
-  function setUnit(el, text) {
-    if (el.getAttribute('data-value') === text) return;
-    var animate = el.hasAttribute('data-value') && !reduceMotion.matches;
-    el.setAttribute('data-value', text);
-    var slots = $$('.digit', el);
-    if (slots.length !== text.length) { buildDigits(el, text); return; }
-
-    slots.forEach(function (slot, i) {
-      var current = slot.querySelector('.digit__glyph:not(.is-leaving)');
-      if (current.textContent === text[i]) return;
-      if (!animate) { current.textContent = text[i]; return; }
-      var next = document.createElement('span');
-      next.className = 'digit__glyph is-entering';
-      next.textContent = text[i];
-      current.classList.add('is-leaving');
-      slot.appendChild(next);
-      window.setTimeout(function () {
-        current.remove();
-        next.classList.remove('is-entering');
-      }, 700);
+  /* ── Language ── */
+  function setLang(next) {
+    lang = T[next] ? next : 'ka';
+    document.documentElement.lang = lang;
+    document.title = t('meta.title');
+    $$('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
+    $$('[data-i18n-attr]').forEach(function (el) {
+      el.getAttribute('data-i18n-attr').split(';').forEach(function (pair) {
+        var p = pair.split(':'); el.setAttribute(p[0].trim(), t(p[1].trim()));
+      });
     });
+    $$('[data-guest]').forEach(function (el) { el.textContent = guest(); });
+    splitWords($('#heroTitle'), '', true);
+    splitWords($('#lede'), 'lw', false);
+    $$('[data-rise]').forEach(function (el) { splitWords(el, '', true); });
+    var nameField = $('#replyForm').elements.name;
+    if (!nameField.dataset.touched) nameField.value = guest();
+    $$('.lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    if (evening.built) evening.fillMoments();
+    if (ballot.ready) ballot.render();
+    if (form) { renderChips(); sendLabel(); }
+    try { localStorage.setItem('nexora-lang', lang); } catch (e) {}
   }
 
-  function tick() {
-    var now = Date.now();
-    var state = now < EVENT_START ? 'upcoming' : (now < EVENT_END ? 'live' : 'done');
+  /* ── Sound ── */
+  var soundBtn = $('#soundBtn');
+  function music(onOff) {
+    if (!window.Score) return;
+    if (onOff) Score.start(); else Score.stop();
+    soundBtn.setAttribute('aria-pressed', String(onOff));
+  }
+  soundBtn.addEventListener('click', function () { music(!Score.playing()); });
 
-    if (state !== countdownState) {
-      countdownState = state;
-      timer.hidden = state !== 'upcoming';
-      timerStatus.hidden = state === 'upcoming';
-      $('#countdown-title').hidden = state !== 'upcoming';
-      renderStatus();
+  /* ── Opening ── */
+  var intro = $('#intro');
+  function arrive() {
+    document.body.classList.add('is-in');
+    document.body.classList.remove('is-locked');
+    if (intro.parentNode) setTimeout(function () { intro.remove(); }, 700);
+  }
+  function enter() {
+    music(true);
+    intro.classList.add('is-going');
+    Stage.form(calm);
+    setTimeout(arrive, calm ? 200 : 1500);
+  }
+
+  /* ── The evening: pinned stage, sky to night, windows light up, the clock rolls on ── */
+  var evening = {
+    el: $('#evening'), items: [], idx: -1, built: false,
+    build: function () {
+      this.items = $$('#programList li').map(function (li) {
+        return { t: li.getAttribute('data-t'), at: parseFloat(li.getAttribute('data-at')), li: li };
+      });
+      var clock = $('#clock'), cols = [];
+      [0, 1, -1, 2, 3].forEach(function (pos) {
+        if (pos < 0) { var c = document.createElement('span'); c.className = 'colon'; c.textContent = ':'; clock.appendChild(c); return; }
+        var dg = document.createElement('span'); dg.className = 'dg';
+        var col = document.createElement('span'); col.className = 'dg__col';
+        for (var d = 0; d < 10; d++) { var s = document.createElement('span'); s.textContent = d; col.appendChild(s); }
+        dg.appendChild(col); clock.appendChild(dg); cols.push(col);
+      });
+      this.cols = cols;
+      var stops = $('#dialStops');
+      this.stops = this.items.map(function (it) { var s = document.createElement('span'); s.style.left = it.at + '%'; stops.appendChild(s); return s; });
+      this.fill = $('#dialFill'); this.marker = $('#dialMarker'); this.moon = $('#moon');
+      this.stars();
+      this.el.classList.add('is-live');
+      this.built = true;
+      this.fillMoments();
+    },
+    stars: function () {
+      var seed = 3; var rand = function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      var out = [];
+      for (var i = 0; i < 110; i++) out.push((rand() * 100).toFixed(2) + 'vw ' + (rand() * 46).toFixed(2) + 'svh 0 ' + (rand() < .15 ? '1px' : '0') + ' rgba(238,237,232,' + (.25 + rand() * .6).toFixed(2) + ')');
+      $('#stars').style.boxShadow = out.join(',');
+    },
+    fillMoments: function () {
+      var m = $('#moment'); m.textContent = '';
+      this.moments = this.items.map(function (it) {
+        var s = document.createElement('span'); s.textContent = it.li.querySelector('span').textContent; m.appendChild(s); return s;
+      });
+      var cur = this.idx; this.idx = -1; this.show(Math.max(0, cur));
+    },
+    show: function (i) {
+      if (i === this.idx) return;
+      this.idx = i;
+      var digits = this.items[i].t.replace(':', '').split('').map(Number);
+      this.cols.forEach(function (c, n) { c.style.transform = 'translateY(' + (-digits[n]) + 'em)'; });
+      this.moments.forEach(function (s, n) { s.classList.toggle('is-on', n === i); s.classList.toggle('is-past', n < i); });
+      this.stops.forEach(function (s, n) { s.classList.toggle('is-done', n <= i); });
+    },
+    update: function (h, w) {
+      var r = this.el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > h) return;
+      var p = clamp(-r.top / (this.el.offsetHeight - h), 0, 1);
+      this.el.style.setProperty('--p', p.toFixed(4));
+      var n = this.items.length, i = Math.min(n - 1, Math.floor(p * n)), frac = clamp(p * n - i, 0, 1);
+      var a = this.items[i].at, b = i < n - 1 ? this.items[i + 1].at : 100, pos = a + (b - a) * frac;
+      this.fill.style.width = pos + '%';
+      this.marker.style.left = pos + '%';
+      this.show(i);
+      // the moon rises above the mountains and crosses the sky
+      var mx = w * (.86 - p * .48), my = h * (.36 - Math.sin(Math.min(1, p * 1.15) * Math.PI * .55) * (w < 700 ? .14 : .24));
+      this.moon.style.transform = 'translate3d(' + mx.toFixed(1) + 'px,' + my.toFixed(1) + 'px,0)';
+      // the city lights up as the evening goes on: all of it is lit by the awards at 22:00
+      city.set(clamp(p / .62, 0, 1));
     }
-
-    if (state === 'upcoming') {
-      var s = Math.floor(Math.max(0, EVENT_START - now) / 1000);
-      var values = {
-        days: Math.floor(s / 86400),
-        hours: Math.floor((s % 86400) / 3600),
-        minutes: Math.floor((s % 3600) / 60),
-        seconds: s % 60
-      };
-      Object.keys(units).forEach(function (k) { setUnit(units[k], pad(values[k])); });
-      timer.setAttribute('aria-label',
-        values.days + ' ' + t('countdown.days') + ', ' + values.hours + ' ' + t('countdown.hours') + ', ' +
-        values.minutes + ' ' + t('countdown.minutes'));
-    } else if (countdownInterval && state === 'done') {
-      window.clearInterval(countdownInterval);
-      countdownInterval = null;
-    }
-  }
-
-  /* ------------------------------------------------------------------
-     7. Add to calendar: builds an .ics file locally (no network)
-     ------------------------------------------------------------------ */
-  var VENUE = 'Rooms Hotel Tbilisi, 14 Merab Kostava Street, Tbilisi, Georgia';
-  var MAP_URL = 'https://www.google.com/maps/search/?api=1&query=Rooms+Hotel+Tbilisi%2C+14+Merab+Kostava+Street%2C+Tbilisi';
-
-  function icsEscape(str) {
-    return String(str).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
-  }
-
-  // RFC 5545: lines longer than 75 octets are folded. Georgian letters are 3 bytes in UTF-8.
-  function icsFold(line) {
-    var parts = [];
-    var chunk = '';
-    var bytes = 0;
-    for (var i = 0; i < line.length; i++) {
-      var code = line.charCodeAt(i);
-      var ch = line.charAt(i);
-      var size = code < 0x80 ? 1 : code < 0x800 ? 2 : 3;
-      if (code >= 0xD800 && code <= 0xDBFF) { ch += line.charAt(++i); size = 4; }
-      if (bytes + size > 74) {
-        parts.push(chunk);
-        chunk = ' ';
-        bytes = 1;
-      }
-      chunk += ch;
-      bytes += size;
-    }
-    parts.push(chunk);
-    return parts.join('\r\n');
-  }
-
-  function downloadFile(filename, content, type) {
-    var blob = new Blob([content], { type: type });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-
-  function downloadCalendar() {
-    var stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-    var lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//NEXORA//Annual Partner Summit 2026//' + currentLang.toUpperCase(),
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'BEGIN:VEVENT',
-      'UID:nexora-partner-summit-2026@nexora.example',
-      'DTSTAMP:' + stamp,
-      'DTSTART:20261212T130000Z',
-      'DTEND:20261212T170000Z',
-      'SUMMARY:' + icsEscape(t('cal.title')),
-      'DESCRIPTION:' + icsEscape(t('cal.description')),
-      'LOCATION:' + icsEscape(VENUE),
-      'URL:' + MAP_URL,
-      'BEGIN:VALARM',
-      'TRIGGER:-P1D',
-      'ACTION:DISPLAY',
-      'DESCRIPTION:' + icsEscape(t('cal.title')),
-      'END:VALARM',
-      'END:VEVENT',
-      'END:VCALENDAR'
-    ];
-    downloadFile(t('cal.file'), lines.map(icsFold).join('\r\n') + '\r\n', 'text/calendar;charset=utf-8');
-  }
-
-  document.addEventListener('click', function (e) {
-    if (e.target.closest('[data-add-calendar]')) downloadCalendar();
-  });
-
-  /* ------------------------------------------------------------------
-     8. Mobile sticky RSVP bar: visible after the hero, hidden near the form
-     ------------------------------------------------------------------ */
-  var sticky = $('#sticky-cta');
-  if ('IntersectionObserver' in window) {
-    var visible = { hero: true, rsvp: false, footer: false };
-    var updateSticky = function () {
-      var show = !visible.hero && !visible.rsvp && !visible.footer;
-      sticky.classList.toggle('is-visible', show);
-      sticky.setAttribute('aria-hidden', String(!show));
-      $('a', sticky).tabIndex = show ? 0 : -1;
-    };
-    var watch = function (el, key, margin) {
-      new IntersectionObserver(function (entries) {
-        visible[key] = entries[0].isIntersecting;
-        updateSticky();
-      }, { rootMargin: margin || '0px' }).observe(el);
-    };
-    watch($('#top'), 'hero', '0px 0px -40% 0px');
-    watch($('#rsvp'), 'rsvp', '0px 0px -10% 0px');
-    watch($('.footer'), 'footer');
-  }
-
-  /* ------------------------------------------------------------------
-     Shared API for js/rsvp.js
-     ------------------------------------------------------------------ */
-  window.NEXORA = {
-    t: t,
-    translate: translate,
-    lang: function () { return currentLang; },
-    onLangChange: function (fn) { langListeners.push(fn); },
-    reduceMotion: reduceMotion,
-    downloadCalendar: downloadCalendar,
-    downloadFile: downloadFile
   };
 
-  applyLang(initialLang());
+  /* ── Place: the N opens until the venue fills the screen ── */
+  var scene = $('#placeScene'), win = $('#window');
+  function placeUpdate(h, w) {
+    var r = scene.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > h) return;
+    var k = clamp(-r.top / (scene.offsetHeight - h), 0, 1);
+    var m0 = Math.min(w * .5, h * .38 / 1.2), m1 = Math.hypot(w, h) / 24 * 1.4 * 100;
+    var e = ease(clamp(k / .85, 0, 1));
+    win.style.setProperty('--m', (m0 * Math.pow(m1 / m0, e)).toFixed(1) + 'px');
+    scene.style.setProperty('--r', e.toFixed(3));
+  }
 
-  langListeners.push(renderStatus, tick);
-  tick();
-  countdownInterval = window.setInterval(tick, 1000);
+  /* ── The letter lights up word by word as it is read ── */
+  function ledeUpdate(h) {
+    var el = $('#lede'), r = el.getBoundingClientRect();
+    if (r.bottom < -50 || r.top > h) return;
+    var words = el.children, k = clamp((h * .85 - r.top) / (r.height + h * .3), 0, 1), on = Math.round(k * words.length);
+    for (var i = 0; i < words.length; i++) words[i].classList.toggle('on', i < on);
+  }
 
-  runIntro(startHero);
+  /* ── One loop for everything that moves ── */
+  var lastY = scrollY;
+  function loop() {
+    var h = innerHeight, w = innerWidth, y = scrollY, dy = y - lastY; lastY = y;
+    if (document.body.classList.contains('is-in')) Stage.scroll(y / (h * .9));
+    ledeUpdate(h);
+    if (evening.built) evening.update(h, w);
+    placeUpdate(h, w);
+    requestAnimationFrame(loop);
+  }
+
+  /* ── Countdown to 19:00 on 26 December, Tbilisi time ──
+     A split-flap board. A card flips only when its figure changes; when the board first comes into view
+     every card shuffles through a few figures and settles, like a departure board updating. */
+  var START = Date.parse('2026-12-26T19:00:00+04:00');
+  var count = {
+    cards: [], ready: false,
+    build: function () {
+      var self = this;
+      $$('#count .board__unit').forEach(function (u) {
+        var box = u.querySelector('.board__cards');
+        for (var n = 0; n < 2; n++) {
+          var el = document.createElement('span'); el.className = 'flap';
+          el.innerHTML = '<span class="flap__top"></span><span class="flap__bot"></span><span class="flap__ft"></span><span class="flap__fb"></span>';
+          box.appendChild(el);
+          self.cards.push({ el: el, unit: u.getAttribute('data-unit'), i: n, v: -1, t: 0,
+            top: el.children[0], bot: el.children[1], ft: el.children[2], fb: el.children[3] });
+        }
+      });
+      this.cards.forEach(function (c) { c.top.textContent = c.bot.textContent = '0'; c.v = 0; });
+      var box = $('#count');
+      var start = function () {
+        box.classList.add('is-on');
+        self.shuffle(function () { self.ready = true; self.tick(); });
+      };
+      if (calm || !('IntersectionObserver' in window)) { this.ready = true; this.tick(); }
+      else new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); start(); } }, { threshold: .4 }).observe(box);
+      setTimeout(function () { self.tick(); setInterval(function () { self.tick(); }, 1000); }, 1000 - (Date.now() % 1000));
+      this.tick(true);
+    },
+    flip: function (c, v, fast, delay) {
+      if (v === c.v) return;
+      var old = c.v, self = this;
+      setTimeout(function () {
+        c.top.textContent = v; c.fb.textContent = v;
+        c.ft.textContent = old; c.bot.textContent = old;
+        c.el.style.setProperty('--dur', fast ? '70ms' : '230ms');
+        c.el.classList.remove('is-flip'); void c.el.offsetWidth; c.el.classList.add('is-flip');
+        clearTimeout(c.t);
+        c.t = setTimeout(function () { c.bot.textContent = v; c.el.classList.remove('is-flip'); }, fast ? 150 : 480);
+        if (window.Score && Score.click) Score.click(fast ? .45 : 1);
+      }, delay || 0);
+      c.v = v;
+    },
+    shuffle: function (done) {
+      var self = this, rounds = 9;
+      this.cards.forEach(function (c, k) {
+        for (var r = 0; r < rounds; r++) {
+          (function (r) {
+            setTimeout(function () { self.flip(c, (c.v + 1 + Math.floor(Math.random() * 8)) % 10, true); }, k * 45 + r * 95);
+          })(r);
+        }
+      });
+      setTimeout(done, this.cards.length * 45 + rounds * 95 + 80);
+    },
+    values: function () {
+      var left = Math.max(0, START - Date.now()), s = Math.floor(left / 1000);
+      return { left: left, d: Math.min(99, Math.floor(s / 86400)), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
+    },
+    tick: function (silent) {
+      var v = this.values(), self = this;
+      if (this.ready) {
+        var n = 0;
+        this.cards.slice().reverse().forEach(function (c) {
+          var dgt = +String(v[c.unit]).padStart(2, '0')[c.i];
+          if (dgt !== c.v) { self.flip(c, dgt, false, n * 60); n++; }
+        });
+      }
+      var title = $('#count-title span');
+      if (!v.left && title.getAttribute('data-i18n') !== 'count.started') { title.setAttribute('data-i18n', 'count.started'); title.textContent = t('count.started'); }
+      $('#count').setAttribute('aria-label', v.d + ' ' + t('count.d') + ', ' + v.h + ' ' + t('count.h') + ', ' + v.m + ' ' + t('count.m'));
+    }
+  };
+
+  /* ── Awards ballot: one anonymous choice per department, sealed once sent ── */
+  var VOTE_URL = '';
+  var BALLOT_KEY = 'nexora-ballot-2026';
+  var ballot = {
+    cur: 0, picks: {}, sealed: false, timer: 0,
+    init: function () {
+      var saved = null; try { saved = JSON.parse(localStorage.getItem(BALLOT_KEY)); } catch (e) {}
+      var self = this;
+      $('#deptTabs').addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-i]'); if (!b) return;
+        clearTimeout(self.timer); self.go(+b.getAttribute('data-i'));
+      });
+      $('#nominees').addEventListener('change', function (e) {
+        var d = DEPTS[self.cur]; self.picks[d.key] = +e.target.value;
+        self.renderTabs(); self.renderCount();
+        clearTimeout(self.timer);
+        var next = self.nextOpen();
+        if (next >= 0) self.timer = setTimeout(function () { self.go(next); }, calm ? 0 : 700);
+      });
+      $('#ballot').addEventListener('submit', function (e) { e.preventDefault(); self.send(); });
+      if (saved && saved.sealed) { this.picks = saved.picks || {}; this.seal(false); }
+      this.ready = true;
+      this.render();
+    },
+    nextOpen: function () {
+      for (var k = 1; k <= DEPTS.length; k++) { var i = (this.cur + k) % DEPTS.length; if (this.picks[DEPTS[i].key] == null) return i; }
+      return -1;
+    },
+    go: function (i) { this.cur = i; this.renderPanel(true); this.renderTabs(); },
+    name: function (p) { return lang === 'ka' ? p[0] : p[1]; },
+    render: function () { this.renderTabs(); this.renderPanel(false); this.renderCount(); if (this.sealed) this.fillSheet(); },
+    renderTabs: function () {
+      var self = this;
+      $('#deptTabs').innerHTML = DEPTS.map(function (d, i) {
+        return '<button type="button" role="tab" data-i="' + i + '" aria-selected="' + (i === self.cur) + '" class="' + (self.picks[d.key] != null ? 'is-picked' : '') + '">' + t('dept.' + d.key) + '</button>';
+      }).join('');
+      var on = $('#deptTabs [aria-selected="true"]');
+      if (on && on.scrollIntoView && this.ready) { var box = $('#deptTabs'); box.scrollTo({ left: on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' }); }
+    },
+    renderPanel: function (animate) {
+      var d = DEPTS[this.cur], pick = this.picks[d.key], self = this;
+      $('#deptStep').textContent = t('awards.step').replace('{n}', this.cur + 1).replace('{t}', DEPTS.length);
+      $('#deptName').textContent = t('dept.' + d.key);
+      var list = $('#nominees');
+      list.setAttribute('aria-label', t('dept.' + d.key));
+      list.innerHTML = d.people.map(function (p, i) {
+        var nm = self.name(p), ini = nm.split(' ').map(function (w) { return w.charAt(0); }).join('');
+        return '<li style="--i:' + i + '"><label class="nominee"><input type="radio" name="nominee" value="' + i + '"' + (pick === i ? ' checked' : '') + '>' +
+          '<span class="nominee__mono" aria-hidden="true">' + ini + '</span>' +
+          '<span class="nominee__text"><span class="nominee__name">' + nm + '</span><span class="nominee__role">' + p[lang === 'ka' ? 2 : 3] + '</span></span>' +
+          '<span class="nominee__tick" aria-hidden="true"></span></label></li>';
+      }).join('');
+      var panel = $('#deptPanel');
+      panel.classList.remove('is-in'); void panel.offsetWidth; if (animate || !this.ready) panel.classList.add('is-in');
+    },
+    renderCount: function () {
+      var n = Object.keys(this.picks).length;
+      $('#ballotCount').textContent = t('awards.count').replace('{n}', n).replace('{t}', DEPTS.length);
+      $('#sealBtn').disabled = !n;
+    },
+    fillSheet: function () {
+      var self = this;
+      $('#sheet').innerHTML = '<b>' + t('awards.sheet') + '</b>' + DEPTS.filter(function (d) { return self.picks[d.key] != null; }).map(function (d) {
+        return '<i>' + t('dept.' + d.key) + '</i><span>' + self.name(d.people[self.picks[d.key]]) + '</span>';
+      }).join('');
+      $('#sealedTitle').textContent = t(this.again ? 'awards.already' : 'awards.sealedTitle');
+    },
+    send: function () {
+      var self = this, btn = $('#sealBtn'), label = btn.querySelector('span');
+      btn.disabled = true; label.textContent = t('awards.sending');
+      var votes = {}; DEPTS.forEach(function (d) { if (self.picks[d.key] != null) votes[d.key] = d.people[self.picks[d.key]][1]; });
+      var sending = VOTE_URL
+        ? fetch(VOTE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ballot: votes }) })
+        : new Promise(function (r) { setTimeout(r, 500); });
+      sending.then(function () {
+        try { localStorage.setItem(BALLOT_KEY, JSON.stringify({ sealed: true, picks: self.picks })); } catch (e) {}
+        self.seal(true);
+      }).catch(function () { btn.disabled = false; }).then(function () { label.textContent = t('awards.seal'); });
+    },
+    seal: function (animate) {
+      this.sealed = true; this.again = !animate;
+      $('#ballot').hidden = true;
+      var box = $('#sealed'); box.hidden = false;
+      this.fillSheet();
+      box.classList.toggle('is-sealing', animate && !calm);
+      box.classList.toggle('is-done', !animate || calm);
+      if (animate) box.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+    }
+  };
+
+  /* ── The city in "The evening" ──
+     Two photographs of the same view of Tbilisi, one before and one after the lights, and a map that says
+     when each light comes on (river lamps, windows, the church, Narikala, Sameba, the funicular, the tower).
+     The scroll through the evening drives it: the shader dims the dusk towards night and adds each light as
+     its time comes, with a short flicker on some windows. Without WebGL, or with reduced motion, the lit
+     photo is shown as it is. */
+  var city = {
+    p: 0, live: false,
+    init: function () {
+      var box = $('.city'), cv = $('#cityGl');
+      if (!box || calm) return;
+      var gl = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+      if (!gl) return;
+      var vs = 'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
+      var fs = 'precision mediump float;varying vec2 v;uniform sampler2D dark,lit,map;uniform float p;' +
+        'void main(){vec3 d=texture2D(dark,v).rgb;vec3 l=texture2D(lit,v).rgb;vec3 m=texture2D(map,v).rgb;' +
+        'float fade=max(m.b*.25,.01);float k=clamp((p-m.r)/fade,0.,1.);' +
+        'float local=(p-m.r)*7.5;' +
+        'if(m.g>.74&&local>0.&&local<.5){float f=fract(sin(floor(local*26.)*12.9898+m.g*78.233)*43758.545);k*=mix(.12,1.,step(.45,f));}' +
+        'vec3 add=max(l-d,0.);float y=dot(add,vec3(.3,.59,.11));add=mix(add,y*vec3(1.,.93,.8),.4)*1.12;' +
+        'float night=mix(1.,.6,smoothstep(0.,.75,p));' +
+        'gl_FragColor=vec4(d*night+add*k,1.);}';
+      function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+      var pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+      gl.useProgram(pr);
+      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      var a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      var self = this, names = ['dark', 'lit', 'map'], files = ['images/city-dark.jpg', 'images/city-lit.jpg', 'images/city-map.png'], left = 3;
+      this.gl = gl; this.uP = gl.getUniformLocation(pr, 'p');
+      files.forEach(function (src, i) {
+        var img = new Image();
+        img.onload = function () {
+          gl.activeTexture(gl.TEXTURE0 + i);
+          var tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+          var f = i === 2 ? gl.NEAREST : gl.LINEAR;
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.uniform1i(gl.getUniformLocation(pr, names[i]), i);
+          if (--left === 0) self.ready();
+        };
+        img.src = src;
+      });
+    },
+    draw: function () { this.gl.uniform1f(this.uP, this.p); this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4); },
+    set: function (p) {
+      if (Math.abs(p - this.p) < .002) return;
+      this.p = p;
+      if (this.live) this.draw();
+    },
+    ready: function () {
+      this.live = true; this.draw();
+      $('.city').classList.add('is-gl');
+    }
+  };
+
+  /* ── Start ── */
+  var saved = null; try { saved = localStorage.getItem('nexora-lang'); } catch (e) {}
+  if (!calm) evening.build();
+  setLang(params.get('lang') || saved || 'ka');
+  count.build();
+  city.init();
+  ballot.init();
+  if ('IntersectionObserver' in window) {
+    var riser = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-seen'); riser.unobserve(e.target); } });
+    }, { threshold: .6 });
+    $$('[data-rise]').forEach(function (el) { riser.observe(el); });
+  } else $$('[data-rise]').forEach(function (el) { el.classList.add('is-seen'); });
+  var sw = $('#dress');
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { sw.classList.add('is-in'); o.disconnect(); } }, { threshold: .3 }).observe(sw);
+  else sw.classList.add('is-in');
+  $$('.lang button').forEach(function (b) { b.addEventListener('click', function () { setLang(b.getAttribute('data-lang')); }); });
+  $('#replyForm').elements.name.addEventListener('input', function () { this.dataset.touched = '1'; });
+
+  Stage.init($('#stage'), calm);
+  if (params.has('open')) { Stage.form(true); intro.remove(); arrive(); }
+  else $('#openBtn').addEventListener('click', enter, { once: true });
+  requestAnimationFrame(loop);
+
+  /* ── Calendar file ── */
+  $('#addCal').addEventListener('click', function () {
+    var ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//NEXORA//Year-End Gala//EN', 'BEGIN:VEVENT',
+      'UID:nexora-gala-2026@invitee.ge', 'DTSTAMP:20261101T000000Z',
+      'DTSTART:20261226T150000Z', 'DTEND:20261226T210000Z',
+      'SUMMARY:' + t('cal.title'), 'LOCATION:Rooms Hotel Tbilisi\\, 14 Merab Kostava St\\, Tbilisi',
+      'DESCRIPTION:Dress code: Black Tie', 'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.download = 'nexora-year-end-gala-2026.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  /* ── Reply ── */
+  var form = $('#replyForm');
+  var status = $('#formStatus');
+  var head = $('#replyHead');
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var deptPick = null;
+  function renderChips() {
+    $('#deptChips').innerHTML = DEPTS.map(function (d) {
+      return '<label><input type="radio" name="dept" value="' + d.key + '"' + (deptPick === d.key ? ' checked' : '') + '><span>' + t('dept.' + d.key) + '</span></label>';
+    }).join('');
+  }
+  function sendLabel() {
+    var c = form.querySelector('input[name="attendance"]:checked');
+    var key = c && c.value === 'no' ? 'reply.send' : 'reply.confirm';
+    var el = $('#sendLabel'); el.setAttribute('data-i18n', key); el.textContent = t(key);
+  }
+  renderChips(); sendLabel();
+  $('#deptChips').addEventListener('change', function (e) { deptPick = e.target.value; });
+  form.addEventListener('change', function (e) {
+    if (e.target.name !== 'attendance') return;
+    sendLabel(); status.textContent = '';
+    form.classList.add('has-choice');
+  });
+  form.elements.name.addEventListener('input', function () { form.classList.remove('has-error'); if (status.textContent) status.textContent = ''; });
+  function edit() {
+    $('#done').hidden = true; $('#declined').hidden = true;
+    form.hidden = false; head.hidden = false; status.textContent = '';
+  }
+  $$('[data-edit]').forEach(function (b) { b.addEventListener('click', edit); });
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var choice = form.querySelector('input[name="attendance"]:checked');
+    var name = form.elements.name.value.trim();
+    var company = deptPick ? t('dept.' + deptPick) : '';
+    if (!choice) { status.textContent = t('err.choice'); return; }
+    if (!name) { status.textContent = t('err.name'); form.classList.add('has-error'); form.elements.name.focus(); return; }
+    status.textContent = '';
+    var btn = form.querySelector('button[type="submit"]');
+    var label = btn.querySelector('span');
+    btn.disabled = true; label.textContent = t('reply.sending');
+
+    var send = RSVP_URL
+      ? fetch(RSVP_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ name: name, company: company, attendance: choice.value }) })
+      : new Promise(function (r) { setTimeout(r, 600); });
+
+    send.then(function () {
+      form.hidden = true; head.hidden = true;
+      if (choice.value === 'yes') {
+        $('#passName').textContent = name;
+        $('#passCompany').textContent = company;
+        $('#passNo').textContent = 'NX-' + String(hash(name + company) % 1000).padStart(3, '0');
+        $('#done').hidden = false;
+      } else {
+        $('#declined').hidden = false;
+      }
+      $('#reply').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }).catch(function () {
+      status.textContent = t('err.send');
+    }).then(function () {
+      btn.disabled = false; sendLabel();
+    });
+  });
 })();
