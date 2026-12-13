@@ -32,16 +32,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Michroma&display=swap">
-  <link rel="stylesheet" href="css/styles.css?v=81">
+  <link rel="stylesheet" href="css/styles.css?v=83">
 </head>
 <body class="is-locked">
 
   <!-- Opening: the points drift like a night sky; on tap the music starts and they gather into the N -->
   <div class="intro" id="intro">
-    <p class="intro__for" data-i18n="intro.for"></p>
-    <p class="intro__name display" data-guest></p>
-    <button type="button" class="intro__open" id="openBtn"><span data-i18n="intro.open"></span></button>
-    <p class="intro__sound" data-i18n="intro.sound"></p>
+    <button type="button" class="intro__star" id="openBtn" data-i18n-attr="aria-label:intro.open">
+      <span class="intro__glow"></span><span class="intro__ray"></span><span class="intro__core"></span>
+    </button>
+    <p class="intro__hint" data-i18n="intro.hint" aria-hidden="true"></p>
   </div>
 
   <header class="bar">
@@ -306,7 +306,7 @@
   </footer>
 
   <script src="js/score.js?v=21"></script>
-  <script src="js/stage.js?v=21"></script>
-  <script src="js/main.js?v=75"></script>
+  <script src="js/stage.js?v=82"></script>
+  <script src="js/main.js?v=83"></script>
 </body>
 </html>

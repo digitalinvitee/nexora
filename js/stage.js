@@ -1,6 +1,7 @@
 /* The NEXORA stage: a field of points that drifts like a night sky and, when the guest opens the
-   invitation, gathers into the NEXORA "N". As the guest scrolls away the letter dissolves back into dust.
-   Canvas 2D, no libraries. Stage.init(canvas), Stage.form(), Stage.scroll(p 0..1) */
+   invitation, gathers into the NEXORA "N". Before that only a sparse sky shows; the points of the N are
+   hidden until the opening star bursts and throws them out. As the guest scrolls away the letter dissolves
+   back into dust. Canvas 2D, no libraries. Stage.init(canvas), Stage.form(instant, x, y), Stage.scroll(p 0..1) */
 window.Stage = (function () {
   'use strict';
 
@@ -78,6 +79,7 @@ window.Stage = (function () {
     for (var i = 0; i < pts.length; i++) {
       var p = pts[i];
       var a;
+      if (mode === 'drift' && p.tx !== null) continue;
       if (mode === 'drift' || p.tx === null) {
         p.x += p.vx + Math.sin(t * .3 + p.ph) * .05;
         p.y += p.vy;
@@ -133,10 +135,21 @@ window.Stage = (function () {
     running = false; draw(performance.now());
   }
 
-  function form(instant) {
+  function form(instant, ox, oy) {
     mode = 'live';
     startAt = performance.now();
     formedAt = startAt + 1500;
+    // the burst: every point of the letter leaves the star at once, flies out and is then drawn to its place
+    if (!instant && !still && typeof ox === 'number') {
+      pts.forEach(function (p) {
+        if (p.tx === null) return;
+        var ang = rnd(0, 6.283), sp = rnd(1.5, 10);
+        p.x = ox + rnd(-2, 2); p.y = oy + rnd(-2, 2);
+        p.vx = Math.cos(ang) * sp; p.vy = Math.sin(ang) * sp;
+        p.delay = 260 + p.delay * .55;
+      });
+      formedAt = startAt + 1900;
+    }
     if (instant || still) { pts.forEach(function (p) { if (p.tx !== null) { p.x = p.tx; p.y = p.ty; p.delay = 0; } }); formedAt = startAt; if (still) drawOnce(); }
   }
 

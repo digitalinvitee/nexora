@@ -16,6 +16,7 @@
       'a11y.lang': 'ენის არჩევა',
       'intro.for': 'პირადი მოსაწვევი',
       'intro.open': 'მოსაწვევის გახსნა',
+      'intro.hint': 'დააჭირეთ ვარსკვლავს გასახსნელად',
       'intro.sound': 'მოსაწვევი მუსიკით გაიხსნება',
       'sound.label': 'მუსიკა',
       'hero.title': 'გიწვევთ NEXORA‑ს საახალწლო კორპორატიულ საღამოზე',
@@ -113,6 +114,7 @@
       'a11y.lang': 'Choose language',
       'intro.for': 'A personal invitation for',
       'intro.open': 'Open the invitation',
+      'intro.hint': 'Tap the star to open',
       'intro.sound': 'The invitation opens with music',
       'sound.label': 'Music',
       'hero.title': 'you are invited to the NEXORA Year-End Gala',
@@ -305,8 +307,9 @@
   function enter() {
     music(true);
     intro.classList.add('is-going');
-    Stage.form(calm);
-    setTimeout(arrive, calm ? 200 : 1500);
+    var b = $('#openBtn').getBoundingClientRect(), c = $('#stage').getBoundingClientRect();
+    Stage.form(calm, b.left + b.width / 2 - c.left, b.top + b.height / 2 - c.top);
+    setTimeout(arrive, calm ? 200 : 1700);
   }
 
   /* ── The evening: pinned stage, sky to night, windows light up, the clock rolls on ── */
