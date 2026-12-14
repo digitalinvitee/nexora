@@ -60,7 +60,6 @@
       'awards.sealedTitle': 'ბიულეტენი დალუქულია',
       'awards.sealedText': 'გმადლობთ. თქვენი ხმა ანონიმურია; შედეგებს 26 დეკემბერს, დაჯილდოებაზე გავიგებთ.',
       'awards.already': 'თქვენ უკვე მიეცით ხმა',
-      'awards.change': 'ხმის შეცვლა',
       'dept.sales': 'გაყიდვები',
       'dept.marketing': 'მარკეტინგი',
       'dept.tech': 'ტექნოლოგიები',
@@ -159,7 +158,6 @@
       'awards.sealedTitle': 'Your ballot is sealed',
       'awards.sealedText': 'Thank you. Your vote is anonymous; we will all hear the results at the awards on December 26.',
       'awards.already': 'You have already voted',
-      'awards.change': 'Change your vote',
       'dept.sales': 'Sales',
       'dept.marketing': 'Marketing',
       'dept.tech': 'Technology',
@@ -487,7 +485,7 @@
   var ballot = {
     cur: 0, picks: {}, sealed: false, timer: 0,
     init: function () {
-      var saved = null; try { saved = JSON.parse(localStorage.getItem(BALLOT_KEY)); } catch (e) {}
+      try { localStorage.removeItem(BALLOT_KEY); } catch (e) {}
       var self = this;
       $('#deptTabs').addEventListener('click', function (e) {
         var b = e.target.closest('button[data-i]'); if (!b) return;
@@ -501,8 +499,6 @@
         if (next >= 0) self.timer = setTimeout(function () { self.go(next); }, calm ? 0 : 700);
       });
       $('#ballot').addEventListener('submit', function (e) { e.preventDefault(); self.send(); });
-      $('#reVote').addEventListener('click', function () { self.reopen(); });
-      if (saved && saved.sealed) { this.picks = saved.picks || {}; this.seal(false); }
       this.ready = true;
       this.render();
     },
@@ -516,7 +512,7 @@
     renderTabs: function () {
       var self = this;
       $('#deptTabs').innerHTML = DEPTS.map(function (d, i) {
-        return '<button type="button" role="tab" data-i="' + i + '" aria-selected="' + (i === self.cur) + '" class="' + (self.picks[d.key] != null ? 'is-picked' : '') + '">' + t('dept.' + d.key) + '</button>';
+        return '<button type="button" role="tab" data-i="' + i + '" aria-selected="' + (i === self.cur) + '" class="' + (self.picks[d.key] != null ? 'is-picked' : '') + '"><span>' + t('dept.' + d.key) + '</span></button>';
       }).join('');
       var on = $('#deptTabs [aria-selected="true"]');
       if (on && on.scrollIntoView && this.ready) { var box = $('#deptTabs'); box.scrollTo({ left: on.offsetLeft - box.clientWidth / 2 + on.offsetWidth / 2, behavior: calm ? 'auto' : 'smooth' }); }
@@ -547,7 +543,7 @@
       $('#sheet').innerHTML = '<b>' + t('awards.sheet') + '</b>' + DEPTS.filter(function (d) { return self.picks[d.key] != null; }).map(function (d) {
         return '<i>' + t('dept.' + d.key) + '</i><span>' + self.name(d.people[self.picks[d.key]]) + '</span>';
       }).join('');
-      $('#sealedTitle').textContent = t(this.again ? 'awards.already' : 'awards.sealedTitle');
+      $('#sealedTitle').textContent = t('awards.sealedTitle');
     },
     send: function () {
       var self = this, btn = $('#sealBtn'), label = btn.querySelector('span');
@@ -557,20 +553,11 @@
         ? fetch(VOTE_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ballot: votes }) })
         : new Promise(function (r) { setTimeout(r, 500); });
       sending.then(function () {
-        try { localStorage.setItem(BALLOT_KEY, JSON.stringify({ sealed: true, picks: self.picks })); } catch (e) {}
         self.seal(true);
       }).catch(function () { btn.disabled = false; }).then(function () { label.textContent = t('awards.seal'); });
     },
-    reopen: function () {
-      this.sealed = false; this.again = false; this.cur = 0;
-      try { localStorage.removeItem(BALLOT_KEY); } catch (e) {}
-      $('#sealed').hidden = true; $('#sealed').classList.remove('is-sealing', 'is-done');
-      $('#ballot').hidden = false;
-      this.render();
-      $('#ballot').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-    },
     seal: function (animate) {
-      this.sealed = true; this.again = !animate;
+      this.sealed = true;
       $('#ballot').hidden = true;
       var box = $('#sealed'); box.hidden = false;
       this.fillSheet();

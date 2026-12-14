@@ -288,13 +288,12 @@ html[lang="ka"] .nominee__name { font-size: 17px; letter-spacing: .05em; }
 .envelope__seal { z-index: 6; left: 50%; top: 64%; width: 20%; height: auto; margin: -10.4% 0 0 -10%; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)); }
 .sealed__title { font-size: clamp(22px, 5.6vw, 32px); line-height: 1.3; }
 .sealed__text { max-width: 28em; color: var(--dim); }
-.sealed__again { margin-top: 10px; }
 .is-sealing .envelope { animation: fadeUp .6s var(--out) both; }
 .is-sealing .envelope__mouth { animation: mouthShut .75s 1.6s linear both; }
 .is-sealing .envelope__sheet { animation: sheetIn 1.1s .6s var(--ease) both; }
 .is-sealing .envelope__flap { animation: flapClose .8s 1.6s var(--ease) both; }
 .is-sealing .envelope__seal { animation: sealIn .7s 2.4s var(--out) both; }
-.is-sealing .sealed__title, .is-sealing .sealed__text, .is-sealing .sealed__again { animation: fadeUp 1s 2.8s var(--out) both; }
+.is-sealing .sealed__title, .is-sealing .sealed__text { animation: fadeUp 1s 2.8s var(--out) both; }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } }
 @keyframes sheetIn { from { top: -78%; } }
 @keyframes mouthShut { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
@@ -473,6 +472,23 @@ html[lang="ka"] .dress__notes dd { font-size: 14.5px; line-height: 1.7; }
   .ballot__tabs button:first-child::after { left: 0; }
   .place__info { max-width: 1240px; display: grid; grid-template-columns: 1.4fr 1fr; column-gap: 64px; align-items: start; }
   .place__info .actions { margin-top: 0; justify-content: flex-end; }
+}
+
+/* the ballot on a phone: the six departments become a six-part progress line (tap a part to go back),
+   the rules stack, and the count with the seal button stays at the bottom of the screen while voting */
+@media (max-width: 899.98px) {
+  .rules div { grid-template-columns: 1fr; gap: 3px; }
+  .ballot__tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0; padding: 0; border: 0; overflow: visible; }
+  .ballot__tabs button { min-height: 32px; padding: 0; justify-content: center; }
+  .ballot__tabs button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ballot__tabs button.is-picked::before { content: none; }
+  .ballot__tabs button::after { left: 0; right: 0; top: 50%; bottom: auto; height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--faint); transform: none; transition: background-color .4s; }
+  .ballot__tabs button.is-picked::after { background: rgba(238, 237, 232, .5); }
+  .ballot__tabs button[aria-selected="true"]::after { background: var(--chalk); }
+  .ballot__panel { padding-top: 18px; }
+  .ballot__foot { position: sticky; bottom: 0; z-index: 5; flex-wrap: nowrap; margin: 24px calc(-1 * var(--gutter)) 0; padding: 14px var(--gutter) calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--faint); background: rgba(10, 13, 18, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .ballot__foot .btn { flex: none; }
+  .ballot__count { white-space: nowrap; }
 }
 
 @media (prefers-reduced-motion: reduce) {
