@@ -45,7 +45,7 @@
       'awards.title': 'წლის ჯილდოები',
       'awards.lede': 'ყოველი განყოფილება თავად ირჩევს თავის საუკეთესო თანამშრომელს. გამარჯვებულებს საღამოს, 22:00-ზე, დაჯილდოებაზე დავასახელებთ.',
       'awards.r1t': 'ხმის მიცემა',
-      'awards.r1': 'დახურული და ანონიმური: თქვენი სახელი ბიულეტენს არ ერთვის.',
+      'awards.r1': 'დახურული და ანონიმური: თქვენი სახელი ხმას არ ერთვის.',
       'awards.r2t': 'წესი',
       'awards.r2': 'თითო განყოფილებაში ერთი ხმა. შეგიძლიათ ხმა მისცეთ მხოლოდ იმ განყოფილებებს, რომლებსაც კარგად იცნობთ.',
       'awards.r3t': 'ვადა',
@@ -53,13 +53,12 @@
       'awards.depts': 'განყოფილებები',
       'awards.step': 'განყოფილება {n} / {t}',
       'awards.count': 'არჩეულია {n} / {t}',
-      'awards.seal': 'ბიულეტენის დალუქვა',
+      'awards.seal': 'ხმის მიცემა',
       'awards.sending': 'იგზავნება…',
       'awards.demo': 'საპრეზენტაციო ვერსია: ხმა არსად იგზავნება და არ ინახება.',
-      'awards.sheet': 'ბიულეტენი',
-      'awards.sealedTitle': 'ბიულეტენი დალუქულია',
-      'awards.sealedText': 'გმადლობთ. თქვენი ხმა ანონიმურია; შედეგებს 26 დეკემბერს, დაჯილდოებაზე გავიგებთ.',
-      'awards.already': 'თქვენ უკვე მიეცით ხმა',
+      'awards.sheet': 'ჩემი არჩევანი',
+      'awards.sealedTitle': 'გმადლობთ, ხმა მიღებულია',
+      'awards.sealedText': 'თქვენი ხმა ანონიმურია; შედეგებს 26 დეკემბერს, დაჯილდოებაზე გავიგებთ.',
       'dept.sales': 'გაყიდვები',
       'dept.marketing': 'მარკეტინგი',
       'dept.tech': 'ტექნოლოგიები',
@@ -75,7 +74,7 @@
       'dress.alt': 'ქალბატონი შამპანურისფერ გრძელ კაბაში და მამაკაცი სმოკინგში',
       'dress.c1': 'შავი',
       'dress.c2': 'შუაღამის ლურჯი',
-      'dress.c3': 'ვერცხლისფერი',
+      'dress.c3': 'ვერცხლი',
       'dress.c4': 'შამპანური',
       'place.alt': 'Rooms Hotel Tbilisi',
       'place.address': 'მისამართი',
@@ -104,7 +103,7 @@
       'pass.text': 'თქვენ სტუმრების სიაში ხართ. ეს ბეჯი შესასვლელთან წარადგინეთ.',
       'pass.edit': 'პასუხის შეცვლა',
       'declined.title': 'გმადლობთ, რომ გვაცნობეთ.',
-      'declined.text': 'გვენატრებით. ბიულეტენით ხმის მიცემა მაინც შეგიძლიათ.',
+      'declined.text': 'გვენატრებით. ჯილდოებისთვის ხმის მიცემა მაინც შეგიძლიათ.',
       'foot.concept': 'საკონცეფციო პროექტი. NEXORA და ეს ღონისძიება გამოგონილია.',
       'cal.title': 'NEXORA საახალწლო საღამო 2026'
     },
@@ -143,7 +142,7 @@
       'awards.title': 'The Year’s Awards',
       'awards.lede': 'Each department chooses its own Employee of the Year. The winners are announced on the night, at the 22:00 awards.',
       'awards.r1t': 'Voting',
-      'awards.r1': 'Closed and anonymous: your name is not attached to the ballot.',
+      'awards.r1': 'Closed and anonymous: your name is not attached to your vote.',
       'awards.r2t': 'Rule',
       'awards.r2': 'One vote per department. Vote only in the departments you know well.',
       'awards.r3t': 'Closes',
@@ -151,13 +150,12 @@
       'awards.depts': 'Departments',
       'awards.step': 'Department {n} of {t}',
       'awards.count': '{n} of {t} chosen',
-      'awards.seal': 'Seal the ballot',
+      'awards.seal': 'Cast my vote',
       'awards.sending': 'Sending…',
       'awards.demo': 'Presentation version: the vote is not sent or stored.',
-      'awards.sheet': 'Ballot',
-      'awards.sealedTitle': 'Your ballot is sealed',
-      'awards.sealedText': 'Thank you. Your vote is anonymous; we will all hear the results at the awards on December 26.',
-      'awards.already': 'You have already voted',
+      'awards.sheet': 'My choice',
+      'awards.sealedTitle': 'Thank you, your vote is in',
+      'awards.sealedText': 'Your vote is anonymous; we will all hear the results at the awards on December 26.',
       'dept.sales': 'Sales',
       'dept.marketing': 'Marketing',
       'dept.tech': 'Technology',
@@ -202,7 +200,7 @@
       'pass.text': 'You are on the guest list. Show this badge at the entrance.',
       'pass.edit': 'Change reply',
       'declined.title': 'Thank you for letting us know.',
-      'declined.text': 'We will miss you. You can still vote in the awards ballot.',
+      'declined.text': 'We will miss you. You can still vote for the awards.',
       'foot.concept': 'Concept project. NEXORA and this event are fictional.',
       'cal.title': 'NEXORA Year-End Gala 2026'
     }
@@ -524,9 +522,8 @@
       var list = $('#nominees');
       list.setAttribute('aria-label', t('dept.' + d.key));
       list.innerHTML = d.people.map(function (p, i) {
-        var nm = self.name(p), ini = nm.split(' ').map(function (w) { return w.charAt(0); }).join('');
+        var nm = self.name(p);
         return '<li style="--i:' + i + '"><label class="nominee"><input type="radio" name="nominee" value="' + i + '"' + (pick === i ? ' checked' : '') + '>' +
-          '<span class="nominee__mono" aria-hidden="true">' + ini + '</span>' +
           '<span class="nominee__text"><span class="nominee__name">' + nm + '</span><span class="nominee__role">' + p[lang === 'ka' ? 2 : 3] + '</span></span>' +
           '<span class="nominee__tick" aria-hidden="true"></span></label></li>';
       }).join('');
